@@ -1,6 +1,6 @@
 """Spinning 3D ASCII Flower Bouquet
 
-This combines light green tulips, pink lilies, and white roses into 4 selectable or cycling bouquets, held together by an ocean-blue ribbon band and bow.
+This combines light green tulips, pink lilies, white roses dandelions, orchids, cherry blossoms, hibiscus and dahlias into selectable or cycling bouquets, held together by an ocean-blue ribbon band and bow.
 """
 import math
 import os
@@ -66,7 +66,7 @@ def _run_bouquet_live(args):
 
             update_hearts(hearts, dt)
             msg = args.message or f"{spec['name']} ♥"
-            hint = f"[{spec['id']}/4] {spec['subtitle']} | --bouquet 1..4 / --cycle"
+            hint = f"[{spec['id']}/{len(BOUQUET_SPECS)}] {spec['subtitle']} | --bouquet 1..{len(BOUQUET_SPECS)} / --cycle"
             sys.stdout.write(
                 render(
                     scene,
@@ -100,7 +100,7 @@ def _export_outputs(args):
         spec, scene = build_bouquet_scene(bid)
         bounds = compute_scene_bounds(scene)
         msg = args.message or f"{spec['name']} ♥"
-        hint = f"[{spec['id']}/4] {spec['subtitle']}"
+        hint = f"[{spec['id']}/{len(BOUQUET_SPECS)}] {spec['subtitle']}"
         stem = args.name or f"bouquet_{spec['id']}"
         hearts = seeded_hearts(seed=10 + bid)
 
@@ -171,16 +171,17 @@ def _export_outputs(args):
 def main():
     parser = make_argparser("Spinning 3D ASCII flower bouquet.")
     parser.add_argument(
-        "--bouquet", type=int, default=1, choices=[1, 2, 3, 4],
-        help="Bouquet arrangement 1..4 (default: 1).",
+        "--bouquet", type=int, default=1,
+        choices=range(1, len(BOUQUET_SPECS) + 1), metavar=f"1..{len(BOUQUET_SPECS)}",
+        help=f"Bouquet arrangement 1..{len(BOUQUET_SPECS)} (default: 1).",
     )
     parser.add_argument(
         "--cycle", action="store_true",
-        help="Cycle through all 4 bouquets on each full rotation.",
+        help="Cycle through all bouquets on each full rotation.",
     )
     parser.add_argument(
         "--all-previews", action="store_true",
-        help="Render PNG previews for all 4 bouquets and a spin GIF.",
+        help="Render PNG previews and spin GIFs for all bouquets.",
     )
     parser.add_argument(
         "--message", default="",

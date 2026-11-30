@@ -1,4 +1,4 @@
-"""Four 12-flower bouqet arrangements mixing light green tulips, pink lillies, and white roses."""
+"""Eleven 12-flower bouquet arrangements mixing light green tulips, pink lilies, white roses, mixes with dandelions, orchid, cherry blossom, hibiscus and dahlia."""
 
 import math
 import random
@@ -8,6 +8,13 @@ from engine import GREENS, PAPER, add, make_leaf_points, norm
 from lily import draw_lily
 from rose import draw_rose
 from tulip import draw_tulip
+from cherry_blossom import draw_cherry
+from dahlia import draw_dahlia
+from dandelion import draw_dandelion
+from engine import GREENS, PAPER, add, make_leaf_points, norm
+from hibiscus import draw_hibiscus
+from orchid import draw_orchid
+
 
 BOUQUET_SPECS = [
     {
@@ -54,12 +61,94 @@ BOUQUET_SPECS = [
         ],
         "seed": 58,
     },
+    {
+        "id": 5,
+        "name": "Sakura Blush",
+        "subtitle": "5 cherry blossoms · 4 white roses · 3 light green tulips",
+        "types": [
+            "cherry", "rose", "cherry", "tulip",
+            "cherry", "rose", "tulip", "cherry",
+            "rose", "cherry", "tulip", "rose",
+        ],
+        "seed": 63,
+    },
+    {
+        "id": 6,
+        "name": "Tropical Sunset",
+        "subtitle": "4 red hibiscus · 4 orange dahlias · 4 purple orchids",
+        "types": [
+            "hibiscus", "dahlia", "orchid", "hibiscus",
+            "orchid", "dahlia", "hibiscus", "orchid",
+            "dahlia", "orchid", "hibiscus", "dahlia",
+        ],
+        "seed": 72,
+    },
+    {
+        "id": 7,
+        "name": "Sunny Meadow",
+        "subtitle": "5 yellow dandelions · 4 light green tulips · 3 cherry blossoms",
+        "types": [
+            "dandelion", "tulip", "dandelion", "cherry",
+            "dandelion", "tulip", "cherry", "dandelion",
+            "tulip", "dandelion", "cherry", "tulip",
+        ],
+        "seed": 85,
+    },
+    {
+        "id": 8,
+        "name": "Crimson Romance",
+        "subtitle": "5 red hibiscus · 4 white roses · 3 pink lilies",
+        "types": [
+            "hibiscus", "rose", "hibiscus", "lily",
+            "hibiscus", "rose", "lily", "hibiscus",
+            "rose", "hibiscus", "lily", "rose",
+        ],
+        "seed": 96,
+    },
+    {
+        "id": 9,
+        "name": "Orchid Elegance",
+        "subtitle": "5 purple orchids · 4 white roses · 3 pink lilies",
+        "types": [
+            "orchid", "rose", "orchid", "lily",
+            "orchid", "rose", "lily", "orchid",
+            "rose", "orchid", "lily", "rose",
+        ],
+        "seed": 109,
+    },
+    {
+        "id": 10,
+        "name": "Golden Hour",
+        "subtitle": "5 orange dahlias · 4 yellow dandelions · 3 white roses",
+        "types": [
+            "dahlia", "dandelion", "dahlia", "rose",
+            "dahlia", "dandelion", "rose", "dahlia",
+            "dandelion", "dahlia", "rose", "dandelion",
+        ],
+        "seed": 122,
+    },
+    {
+        "id": 11,
+        "name": "Garden Party",
+        "subtitle": "2 each of cherry blossoms, hibiscus, dahlias, orchids · 1 each of dandelion, tulip, lily, rose",
+        "types": [
+            "orchid", "hibiscus", "cherry", "dahlia",
+            "rose", "orchid", "dandelion", "hibiscus",
+            "dahlia", "lily", "cherry", "tulip",
+        ],
+        "seed": 135,
+    },
 ]
 
 _DRAW_MAP = {
     "tulip": (draw_tulip, 0.118, 1.18),
     "lily": (draw_lily, 0.134, 1.0),
     "rose": (draw_rose, 0.120, 1.0),
+    "cherry": (draw_cherry, 0.128, 1.0),
+    "hibiscus": (draw_hibiscus, 0.138, 1.0),
+    "dahlia": (draw_dahlia, 0.132, 1.0),
+    "dandelion": (draw_dandelion, 0.115, 1.0),
+    "orchid": (draw_orchid, 0.128, 1.0),
 }
 
 
