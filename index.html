@@ -8,12 +8,6 @@
       content="Explore eleven spinning 3D ASCII flower bouquets made from tulips, lilies, roses, dandelions, orchids, cherry blossoms, hibiscus and dahlias."
     >
     <meta name="theme-color" content="#0d1410">
-    <link rel="icon" href="some_previews/lily.png" type="image/png">
-    <link rel="apple-touch-icon" href="some_previews/lily.png">
-    <link rel="preload" href="some_previews/bouquet_1.png" as="image">
-    <link rel="preload" href="some_previews/bouquet_2.png" as="image">
-    <link rel="preload" href="some_previews/bouquet_3.png" as="image">
-
     <title>Flower Bouquets</title>
     <style>
       :root {
@@ -255,24 +249,24 @@
         cursor: zoom-in;
       }
 
-      .image-frame.is-loading .preview-trigger picture {
+      .image-frame.is-loading .preview-trigger .stage-media {
         opacity: 0.45;
       }
 
-      .preview-trigger picture {
+      .preview-trigger .stage-media {
         display: block;
         width: min(100%, 780px);
         height: var(--stage-h);
         transition: opacity 200ms ease;
       }
 
-      .preview-dialog picture {
+      .preview-dialog .stage-media {
         transition: opacity 200ms ease;
       }
 
-      picture.enter-next { animation: enter-next 420ms var(--ease) both; }
-      picture.enter-prev { animation: enter-prev 420ms var(--ease) both; }
-      picture.enter-fade { animation: enter-fade 260ms ease both; }
+      .stage-media.enter-next { animation: enter-next 420ms var(--ease) both; }
+      .stage-media.enter-prev { animation: enter-prev 420ms var(--ease) both; }
+      .stage-media.enter-fade { animation: enter-fade 260ms ease both; }
 
       @keyframes enter-next {
         from { opacity: 0; transform: translateX(28px) scale(0.985); }
@@ -286,12 +280,18 @@
         from { opacity: 0; }
       }
 
-      .preview-trigger img {
+      .stage-media [hidden] {
+        display: none !important;
+      }
+
+      .preview-trigger .stage-media img,
+      .preview-trigger .stage-media video {
         display: block;
         width: 100%;
         height: 100%;
         object-fit: contain;
         -webkit-user-drag: none;
+        pointer-events: none;
       }
 
       .preview-action {
@@ -403,7 +403,218 @@
         text-wrap: pretty;
       }
 
-      .command {
+      /* ---------- For developers (gated) ---------- */
+
+      .dev-toggle {
+        min-height: 2.75rem;
+        padding: 0.5rem 1rem;
+        border-color: var(--line);
+        border-radius: 0.75rem;
+        background: #00000040;
+        color: var(--accent);
+        font-family: var(--font-mono);
+        font-size: 0.82rem;
+      }
+
+      .dev-toggle .icon-unlocked,
+      .dev-toggle[data-unlocked="true"] .icon-locked {
+        display: none;
+      }
+
+      .dev-toggle[data-unlocked="true"] .icon-unlocked {
+        display: block;
+      }
+
+      .dev-toggle .chevron {
+        transition: transform 240ms var(--ease);
+      }
+
+      .dev-toggle[aria-expanded="true"] .chevron {
+        transform: rotate(180deg);
+      }
+
+      .dev-panel {
+        display: grid;
+        grid-template-rows: 0fr;
+        visibility: hidden;
+        background: var(--surface);
+        transition: grid-template-rows 360ms var(--ease), visibility 0s 360ms;
+      }
+
+      .dev-panel.open {
+        grid-template-rows: 1fr;
+        visibility: visible;
+        transition: grid-template-rows 360ms var(--ease), visibility 0s;
+      }
+
+      .dev-inner {
+        min-height: 0;
+        overflow: hidden;
+      }
+
+      .dev-content {
+        padding: 1.25rem;
+        border-top: 1px solid var(--line);
+      }
+
+      .dev-gate label {
+        display: block;
+        margin-bottom: 0.7rem;
+        font-weight: 600;
+        text-wrap: pretty;
+      }
+
+      .dev-gate label code,
+      .dev-guide code {
+        font-family: var(--font-mono);
+      }
+
+      .dev-row {
+        display: flex;
+        gap: 0.5rem;
+      }
+
+      .dev-row input {
+        flex: 1;
+        min-width: 0;
+        min-height: 2.75rem;
+        padding: 0 0.9rem;
+        border: 1px solid var(--line-strong);
+        border-radius: 0.75rem;
+        background: #00000050;
+        color: var(--text);
+        font-family: var(--font-mono);
+        font-size: 1rem; /* 16px stops iOS from zooming in on focus */
+      }
+
+      .dev-row input::placeholder {
+        color: #a9b8acaa;
+      }
+
+      .dev-row input:focus-visible {
+        outline: 3px solid var(--gold);
+        outline-offset: 2px;
+      }
+
+      .dev-row input[aria-invalid="true"] {
+        border-color: #f4a3a3;
+        animation: shake 360ms ease;
+      }
+
+      @keyframes shake {
+        25% { transform: translateX(-5px); }
+        75% { transform: translateX(5px); }
+      }
+
+      .dev-status {
+        min-height: 1.5em;
+        margin: 0.65rem 0 0;
+        color: var(--muted);
+        font-size: 0.9rem;
+      }
+
+      .dev-status[data-tone="error"] {
+        color: #f4a3a3;
+      }
+
+      .dev-status code {
+        color: var(--accent);
+      }
+
+      .link-button {
+        min-height: 2.75rem;
+        padding: 0.4rem 0.2rem;
+        border: 0;
+        border-radius: 0.4rem;
+        background: none;
+        color: var(--accent);
+        font-size: 0.9rem;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+
+      .dev-guide:focus {
+        outline: none;
+      }
+
+      .dev-guide h3 {
+        margin: 0;
+        font-family: var(--font-serif);
+        font-size: clamp(1.2rem, 3.8vw, 1.5rem);
+        font-weight: 500;
+        letter-spacing: -0.01em;
+      }
+
+      .dev-lead {
+        margin: 0.4rem 0 0;
+        color: var(--muted);
+        text-wrap: pretty;
+      }
+
+      .steps {
+        display: grid;
+        gap: 1.1rem;
+        margin: 1.1rem 0 0;
+        padding: 0;
+        counter-reset: step;
+        list-style: none;
+      }
+
+      .step {
+        display: grid;
+        gap: 0.5rem;
+      }
+
+      .step-title {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        font-weight: 650;
+      }
+
+      .step-title::before {
+        display: grid;
+        flex: none;
+        width: 1.6rem;
+        height: 1.6rem;
+        border: 1px solid var(--line-strong);
+        border-radius: 50%;
+        color: var(--accent);
+        font-size: 0.78rem;
+        place-items: center;
+        counter-increment: step;
+        content: counter(step);
+      }
+
+      .step-note {
+        margin: 0;
+        color: var(--muted);
+        font-size: 0.9rem;
+        text-wrap: pretty;
+      }
+
+      .step-note code,
+      .options code,
+      .dev-tip code {
+        padding: 0.05rem 0.35rem;
+        border-radius: 0.3rem;
+        background: #ffffff12;
+        color: var(--accent);
+        font-size: 0.85em;
+        white-space: nowrap;
+      }
+
+      .kbd,
+      .dev-guide kbd {
+        padding: 0.05rem 0.4rem;
+        border: 1px solid var(--line-strong);
+        border-radius: 0.35rem;
+        background: #ffffff0d;
+        font-family: var(--font-mono);
+        font-size: 0.8em;
+      }
+
+      .code-block {
         display: flex;
         align-items: stretch;
         max-width: 100%;
@@ -413,26 +624,20 @@
         background: #00000040;
       }
 
-      .command code {
-        display: flex;
-        align-items: center;
+      .code-block pre {
+        flex: 1;
         min-width: 0;
-        padding: 0 0.85rem;
+        margin: 0;
+        padding: 0.75rem 0.9rem;
         overflow-x: auto;
         color: var(--accent);
         font-family: var(--font-mono);
         font-size: 0.82rem;
-        white-space: nowrap;
-      }
-
-      .command code::before {
-        margin-right: 0.5rem;
-        color: var(--muted);
-        content: "$";
+        line-height: 1.6;
       }
 
       .copy-button {
-        min-width: 4.5rem;
+        min-width: 4.75rem;
         min-height: 2.75rem;
         padding: 0 0.85rem;
         border: 0;
@@ -441,6 +646,33 @@
         background: #ffffff0d;
         font-size: 0.8rem;
         font-weight: 600;
+      }
+
+      .options {
+        display: grid;
+        grid-template-columns: max-content 1fr;
+        gap: 0.55rem 1rem;
+        margin: 0;
+        font-size: 0.9rem;
+      }
+
+      .options dt {
+        margin: 0;
+      }
+
+      .options dd {
+        margin: 0;
+        color: var(--muted);
+        text-wrap: pretty;
+      }
+
+      .dev-tip {
+        margin: 1.1rem 0 0;
+        padding-top: 1rem;
+        border-top: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 0.9rem;
+        text-wrap: pretty;
       }
 
       /* ---------- Buttons ---------- */
@@ -736,13 +968,14 @@
         background: #050807e8;
       }
 
-      .preview-dialog picture {
+      .preview-dialog .stage-media {
         display: block;
         width: 100%;
         height: 100%;
       }
 
-      .preview-dialog img {
+      .preview-dialog .stage-media img,
+      .preview-dialog .stage-media video {
         display: block;
         width: 100%;
         height: 100%;
@@ -855,16 +1088,45 @@
           padding: 1rem;
         }
 
-        .command {
+        .dev-toggle {
+          width: 100%;
+          justify-content: center;
+        }
+
+        .dev-content {
+          padding: 1rem;
+        }
+
+        .dev-row {
+          flex-direction: column;
+        }
+
+        .dev-row button {
           width: 100%;
         }
 
-        .command code {
-          flex: 1;
-          padding-block: 0.5rem;
-          font-size: 0.74rem;
-          white-space: normal;
+        .code-block {
+          flex-direction: column;
+        }
+
+        .code-block pre {
+          font-size: 0.78rem;
+          white-space: pre-wrap;
           overflow-wrap: anywhere;
+        }
+
+        .copy-button {
+          border-top: 1px solid var(--line);
+          border-left: 0;
+        }
+
+        .options {
+          grid-template-columns: 1fr;
+          gap: 0.15rem;
+        }
+
+        .options dd {
+          margin-bottom: 0.55rem;
         }
 
         .gallery-controls button {
@@ -974,14 +1236,25 @@
             type="button"
             aria-label="Open Classic Trio in fullscreen preview"
           >
-            <picture id="bouquet-picture">
+            <span class="stage-media" id="bouquet-picture">
               <img
                 id="bouquet-image"
                 src="some_previews/bouquet_1.png"
                 alt="Classic Trio bouquet"
                 draggable="false"
               >
-            </picture>
+              <video
+                id="bouquet-video"
+                muted
+                loop
+                playsinline
+                disablepictureinpicture
+                preload="auto"
+                aria-hidden="true"
+                tabindex="-1"
+                hidden
+              ></video>
+            </span>
             <span class="preview-action" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none">
                 <path
@@ -1016,11 +1289,115 @@
               4 light green tulips · 4 pink lilies · 4 white roses
             </p>
           </div>
-          <div class="command">
-            <code id="command-text">python3 bouquet3d.py --bouquet 1</code>
-            <button class="copy-button" id="copy-button" type="button" aria-label="Copy terminal command">
-              Copy
-            </button>
+          <button
+            class="dev-toggle"
+            id="dev-toggle"
+            type="button"
+            aria-expanded="false"
+            aria-controls="dev-panel"
+            data-unlocked="false"
+          >
+            <svg class="icon-locked" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <rect x="5" y="10.5" width="14" height="9.5" rx="2" stroke="currentColor" stroke-width="1.8" />
+              <path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" />
+            </svg>
+            <svg class="icon-unlocked" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="m8.5 8-4.5 4 4.5 4M15.5 8l4.5 4-4.5 4M13.5 6l-3 12" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" />
+            </svg>
+            <span>For developers</span>
+            <svg class="chevron" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="m6 9.5 6 6 6-6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" />
+            </svg>
+          </button>
+        </div>
+        <div class="dev-panel" id="dev-panel" role="region" aria-label="For developers">
+          <div class="dev-inner">
+            <div class="dev-content">
+              <p class="sr-only" id="dev-announce" role="status"></p>
+
+              <div class="dev-gate" id="dev-gate">
+                <form id="dev-form" novalidate>
+                  <label for="dev-answer">
+                    Quick check to unlock the terminal guide: in Python, how do
+                    you print <em>Hello, world!</em> to the screen?
+                  </label>
+                  <div class="dev-row">
+                    <input
+                      id="dev-answer"
+                      type="text"
+                      autocomplete="off"
+                      autocapitalize="off"
+                      autocorrect="off"
+                      spellcheck="false"
+                      enterkeyhint="go"
+                      placeholder="Type the line of code"
+                      aria-describedby="dev-status"
+                    >
+                    <button type="submit">Unlock</button>
+                  </div>
+                  <p class="dev-status" id="dev-status"></p>
+                  <button class="link-button" id="dev-hint" type="button">Need a hint?</button>
+                </form>
+              </div>
+
+              <div class="dev-guide" id="dev-guide" tabindex="-1" hidden>
+                <h3>Run <span data-dev-name>Classic Trio</span> in your terminal</h3>
+                <p class="dev-lead">
+                  This project is a Python program that draws the bouquets as
+                  live, spinning text. The page shows recordings of it; here is
+                  how to watch the real thing.
+                </p>
+                <ol class="steps">
+                  <li class="step">
+                    <span class="step-title">Get the code</span>
+                    <div class="code-block">
+                      <pre><code>git clone https://github.com/Umbrellaisnothere/Ascii-Flower-Bouquet.git
+cd Ascii-Flower-Bouquet</code></pre>
+                      <button class="copy-button" type="button" data-copy aria-label="Copy the clone commands">Copy</button>
+                    </div>
+                    <p class="step-note">
+                      All you need is Python 3. There is nothing else to install.
+                    </p>
+                  </li>
+                  <li class="step">
+                    <span class="step-title">Run this bouquet</span>
+                    <div class="code-block">
+                      <pre><code data-dev-command>python3 bouquet3d.py --bouquet 1</code></pre>
+                      <button class="copy-button" type="button" data-copy aria-label="Copy the run command">Copy</button>
+                    </div>
+                    <p class="step-note">
+                      It fills your terminal with a live, spinning 3D bouquet
+                      sized to the window. Press <kbd>Ctrl</kbd> + <kbd>C</kbd>
+                      to stop. On Windows, use <code>py</code> or
+                      <code>python</code> in place of <code>python3</code>.
+                    </p>
+                  </li>
+                  <li class="step">
+                    <span class="step-title">Make it your own</span>
+                    <dl class="options">
+                      <dt><code>--cycle</code></dt>
+                      <dd>Show every bouquet in turn, one per full rotation.</dd>
+                      <dt><code>--message "happy birthday"</code></dt>
+                      <dd>Change the words under the bouquet.</dd>
+                      <dt><code>--speed 0.9</code></dt>
+                      <dd>Spin faster or slower (the default is 0.6).</dd>
+                      <dt><code>--preview</code></dt>
+                      <dd>Save a PNG and a GIF of the bouquet. This one needs <code>pip install pillow</code>.</dd>
+                    </dl>
+                  </li>
+                </ol>
+                <p class="dev-tip">
+                  For the best view, make the window roomy or zoom out
+                  (<kbd>Ctrl</kbd> + <kbd>-</kbd>), and use a terminal with 256
+                  colors, such as macOS Terminal, iTerm2, Windows Terminal or
+                  VS Code. Prefer a single flower? Run its own file:
+                  <code>tulip.py</code>, <code>lily.py</code>, <code>rose.py</code>,
+                  <code>dandelion.py</code>, <code>orchid.py</code>,
+                  <code>cherry_blossom.py</code>, <code>hibiscus.py</code> or
+                  <code>dahlia.py</code>.
+                </p>
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -1230,10 +1607,17 @@
         },
       ];
 
+      bouquets.forEach((bouquet) => {
+        const base = bouquet.animated.replace(/\.gif$/, "");
+        bouquet.webm = `${base}.webm`;
+        bouquet.mp4 = `${base}.mp4`;
+      });
+
       const SPIN_CYCLE_MS = 10450;
       const SWIPE_DISTANCE = 48;
       const picture = document.querySelector("#bouquet-picture");
       const image = document.querySelector("#bouquet-image");
+      const video = document.querySelector("#bouquet-video");
       const imageFrame = document.querySelector("#image-frame");
       const previewTrigger = document.querySelector("#preview-trigger");
       const previewDialog = document.querySelector("#preview-dialog");
@@ -1245,8 +1629,17 @@
       const mix = document.querySelector("#bouquet-mix");
       const counter = document.querySelector("#counter");
       const titlebarLabel = document.querySelector("#titlebar-label");
-      const commandText = document.querySelector("#command-text");
-      const copyButton = document.querySelector("#copy-button");
+      const devToggle = document.querySelector("#dev-toggle");
+      const devPanel = document.querySelector("#dev-panel");
+      const devGate = document.querySelector("#dev-gate");
+      const devForm = document.querySelector("#dev-form");
+      const devAnswer = document.querySelector("#dev-answer");
+      const devStatus = document.querySelector("#dev-status");
+      const devHint = document.querySelector("#dev-hint");
+      const devGuide = document.querySelector("#dev-guide");
+      const devAnnounce = document.querySelector("#dev-announce");
+      const devNames = [...document.querySelectorAll("[data-dev-name]")];
+      const devCommand = document.querySelector("[data-dev-command]");
       const picker = document.querySelector("#picker");
       const prevButton = document.querySelector("#prev-button");
       const nextButton = document.querySelector("#next-button");
@@ -1266,7 +1659,11 @@
       let animationPlaying = !motionPreference.matches && !dataSaverEnabled;
       let cycleTimer;
       let picturePlaceholder;
-      let copyResetTimer;
+      let videoVisible = false;
+      let devUnlocked = false;
+      let devHintLevel = 0;
+      const copyTimers = new WeakMap();
+      const UNLOCK_KEY = "flower-bouquets-dev-unlocked";
       let loadToken = 0;
       let suppressClickUntil = 0;
       let pickerButtons = [];
@@ -1332,24 +1729,106 @@
         );
       }
 
-      // Load the next image off-screen first so the stage never flashes empty.
-      function showImage(src, fallback, alt, direction) {
+      // WebM/MP4 loops are ~90% smaller than the GIFs, so they are preferred
+      // whenever the browser can play one. The GIF stays as the fallback.
+      function pickVideoSource(bouquet) {
+        if (!video.canPlayType) return "";
+        if (video.canPlayType('video/webm; codecs="vp9"')) return bouquet.webm;
+        if (video.canPlayType('video/mp4; codecs="avc1.42E01E"')) return bouquet.mp4;
+        return "";
+      }
+
+      function hideVideo() {
+        videoVisible = false;
+        video.pause();
+        video.hidden = true;
+        video.removeAttribute("src");
+        video.load();
+        image.hidden = false;
+      }
+
+      // Load the next media off-screen first so the stage never flashes empty.
+      function showMedia(bouquet, direction) {
         const token = ++loadToken;
-        const probe = new Image();
+        const wantVideo = animationPlaying ? pickVideoSource(bouquet) : "";
         const loadingTimer = window.setTimeout(() => {
           if (token === loadToken) imageFrame.classList.add("is-loading");
         }, 200);
-        const finish = (finalSrc) => {
-          if (token !== loadToken) return;
+
+        const settle = () => {
           window.clearTimeout(loadingTimer);
           imageFrame.classList.remove("is-loading");
-          image.src = finalSrc;
-          image.alt = alt;
-          retriggerEnter(direction);
         };
-        probe.onload = () => finish(src);
-        probe.onerror = () => finish(fallback);
-        probe.src = src;
+
+        // Fall back to the animated GIF if video is unavailable or blocked.
+        const showGif = () => {
+          if (token !== loadToken) return;
+          const probe = new Image();
+          const finish = (src) => {
+            if (token !== loadToken) return;
+            settle();
+            hideVideo();
+            image.src = src;
+            image.alt = bouquet.alt;
+            retriggerEnter(direction);
+          };
+          probe.onload = () => finish(bouquet.animated);
+          probe.onerror = () => finish(bouquet.still);
+          probe.src = bouquet.animated;
+        };
+
+        const showStill = () => {
+          const probe = new Image();
+          const finish = () => {
+            if (token !== loadToken) return;
+            settle();
+            hideVideo();
+            image.src = bouquet.still;
+            image.alt = bouquet.alt;
+            retriggerEnter(direction);
+          };
+          probe.onload = finish;
+          probe.onerror = finish;
+          probe.src = bouquet.still;
+        };
+
+        if (!wantVideo) {
+          if (animationPlaying) showGif();
+          else showStill();
+          return;
+        }
+
+        // Show the tiny still immediately as a poster while the video loads.
+        const poster = new Image();
+        const startVideo = () => {
+          if (token !== loadToken) return;
+          image.src = bouquet.still;
+          image.alt = bouquet.alt;
+          image.hidden = false;
+          video.hidden = true;
+          video.muted = true;
+          video.onerror = showGif;
+          video.oncanplay = () => {
+            video.oncanplay = null;
+            if (token !== loadToken) return;
+            const started = video.play();
+            const reveal = () => {
+              if (token !== loadToken) return;
+              settle();
+              videoVisible = true;
+              video.hidden = false;
+              image.hidden = true;
+              retriggerEnter(direction);
+            };
+            if (started && started.then) started.then(reveal, showGif);
+            else reveal();
+          };
+          video.src = wantVideo;
+          video.load();
+        };
+        poster.onload = startVideo;
+        poster.onerror = startVideo;
+        poster.src = bouquet.still;
       }
 
       function scrollPickerTo(index, smooth) {
@@ -1370,12 +1849,7 @@
           .replace(/[^a-z0-9]+/g, "-")
           .replace(/^-|-$/g, "");
         const command = `python3 bouquet3d.py --bouquet ${selected + 1}`;
-        showImage(
-          animationPlaying ? bouquet.animated : bouquet.still,
-          bouquet.still,
-          bouquet.alt,
-          direction,
-        );
+        showMedia(bouquet, direction);
         downloadImage.href = bouquet.still;
         downloadImage.download = `${fileStem}.png`;
         downloadAnimation.href = bouquet.animated;
@@ -1388,8 +1862,13 @@
         dialogTitle.textContent = bouquet.name;
         mix.textContent = bouquet.mix;
         counter.textContent = `${selected + 1} / ${bouquets.length}`;
-        commandText.textContent = command;
-        titlebarLabel.textContent = command.replace("python3 ", "");
+        devCommand.textContent = command;
+        devNames.forEach((node) => {
+          node.textContent = bouquet.name;
+        });
+        titlebarLabel.textContent = devUnlocked
+          ? command.replace("python3 ", "")
+          : bouquet.name;
         pickerButtons.forEach((button, buttonIndex) => {
           button.setAttribute("aria-pressed", String(buttonIndex === selected));
         });
@@ -1414,6 +1893,29 @@
         animationButton.dataset.playing = String(playing);
         animationLabel.textContent = playing ? "Pause spin" : "Play spin";
         renderSelectedBouquet(0, { scroll: false });
+      }
+
+      // Re-parenting a <video> pauses it, and off-screen videos waste battery.
+      function resumeVideo() {
+        if (!videoVisible || document.hidden) return;
+        const attempt = video.play();
+        if (attempt && attempt.catch) attempt.catch(() => {});
+      }
+
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) video.pause();
+        else resumeVideo();
+      });
+
+      if ("IntersectionObserver" in window) {
+        new IntersectionObserver((entries) => {
+          if (previewDialog.open) return;
+          entries.forEach((entry) => {
+            if (!videoVisible) return;
+            if (entry.isIntersecting) resumeVideo();
+            else video.pause();
+          });
+        }).observe(imageFrame);
       }
 
       function restartProgress() {
@@ -1476,6 +1978,7 @@
         picture.replaceWith(picturePlaceholder);
         previewDialog.append(picture);
         previewDialog.showModal();
+        resumeVideo();
       });
 
       closePreview.addEventListener("click", () => previewDialog.close());
@@ -1483,6 +1986,7 @@
         if (picturePlaceholder) {
           picturePlaceholder.replaceWith(picture);
           picturePlaceholder = undefined;
+          resumeVideo();
         }
       });
       previewDialog.addEventListener("click", (event) => {
@@ -1515,25 +2019,122 @@
         setAnimationPlaying(!animationPlaying);
       });
 
-      copyButton.addEventListener("click", async () => {
-        const text = commandText.textContent;
+      // Copy buttons for every code block in the developer guide.
+      document.addEventListener("click", async (event) => {
+        const button = event.target.closest("[data-copy]");
+        if (!button) return;
+        const source = button.closest(".code-block").querySelector("code");
         let copied = false;
         try {
-          await navigator.clipboard.writeText(text);
+          await navigator.clipboard.writeText(source.textContent);
           copied = true;
         } catch (error) {
           const range = document.createRange();
-          range.selectNodeContents(commandText);
+          range.selectNodeContents(source);
           const selection = window.getSelection();
           selection.removeAllRanges();
           selection.addRange(range);
         }
-        copyButton.textContent = copied ? "Copied!" : "Press Ctrl/Cmd+C";
-        window.clearTimeout(copyResetTimer);
-        copyResetTimer = window.setTimeout(() => {
-          copyButton.textContent = "Copy";
-        }, 1800);
+        button.textContent = copied ? "Copied!" : "Press Ctrl/Cmd+C";
+        window.clearTimeout(copyTimers.get(button));
+        copyTimers.set(
+          button,
+          window.setTimeout(() => {
+            button.textContent = "Copy";
+          }, 1800),
+        );
       });
+
+      // ---------- "For developers" gate ----------
+      const DEV_HINTS = [
+        "Hint: it is a built-in function that writes text to the screen.",
+        "Hint: its name is five letters, and the text goes in quotes inside parentheses.",
+        'It is <code>print("Hello, world!")</code>. Type it in to continue.',
+      ];
+
+      // Phone keyboards swap straight quotes for curly ones; treat them the same.
+      function normalizeAnswer(value) {
+        return value
+          .trim()
+          .replace(/[\u201C\u201D\u201E\u201F]/g, '"')
+          .replace(/[\u2018\u2019\u201A\u201B]/g, "'");
+      }
+
+      function isHelloWorldAnswer(value) {
+        return /^print\s*\(\s*(["'])\s*hello,?\s+world!?\s*\1\s*\)\s*;?$/i.test(
+          normalizeAnswer(value),
+        );
+      }
+
+      function setDevUnlocked(unlocked) {
+        devUnlocked = unlocked;
+        devGate.hidden = unlocked;
+        devGuide.hidden = !unlocked;
+        devToggle.dataset.unlocked = String(unlocked);
+        titlebarLabel.textContent = unlocked
+          ? `bouquet3d.py --bouquet ${selected + 1}`
+          : bouquets[selected].name;
+      }
+
+      function setDevOpen(open) {
+        devPanel.classList.toggle("open", open);
+        devToggle.setAttribute("aria-expanded", String(open));
+        if (open && !devUnlocked) {
+          window.setTimeout(() => devAnswer.focus({ preventScroll: true }), 120);
+        }
+      }
+
+      function showDevHint(prefix = "") {
+        const text = DEV_HINTS[Math.min(devHintLevel, DEV_HINTS.length - 1)];
+        devStatus.innerHTML = prefix + text;
+        devStatus.dataset.tone = "error";
+        devHintLevel += 1;
+      }
+
+      devToggle.addEventListener("click", () => {
+        setDevOpen(!devPanel.classList.contains("open"));
+      });
+
+      devHint.addEventListener("click", () => {
+        showDevHint();
+        devAnswer.focus({ preventScroll: true });
+      });
+
+      devAnswer.addEventListener("input", () => {
+        devAnswer.removeAttribute("aria-invalid");
+      });
+
+      devForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        if (!devAnswer.value.trim()) {
+          devStatus.textContent = "Type your answer first.";
+          devStatus.dataset.tone = "error";
+          devAnswer.setAttribute("aria-invalid", "true");
+          return;
+        }
+        if (isHelloWorldAnswer(devAnswer.value)) {
+          try {
+            localStorage.setItem(UNLOCK_KEY, "1");
+          } catch (error) {
+            // Private mode or blocked storage: it simply won't be remembered.
+          }
+          devStatus.textContent = "";
+          setDevUnlocked(true);
+          devAnnounce.textContent = "Unlocked. The terminal guide is now showing.";
+          devGuide.focus({ preventScroll: true });
+        } else {
+          devAnswer.removeAttribute("aria-invalid");
+          void devAnswer.offsetWidth;
+          devAnswer.setAttribute("aria-invalid", "true");
+          showDevHint("Not quite. ");
+        }
+      });
+
+      try {
+        if (localStorage.getItem(UNLOCK_KEY) === "1") devUnlocked = true;
+      } catch (error) {
+        // Storage unavailable: the gate just shows each visit.
+      }
 
       const handleMotionPreferenceChange = (event) => {
         if (event.matches) {
@@ -1558,6 +2159,7 @@
       }
 
       buildPicker();
+      setDevUnlocked(devUnlocked);
       setAnimationPlaying(animationPlaying);
 
       cycleButton.addEventListener("click", () => {

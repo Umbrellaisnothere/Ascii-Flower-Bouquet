@@ -2,16 +2,10 @@
 
 A spinning 3D flower bouquet that runs right in your terminal. This update keeps the original motion, tilt, camera, and wrapping from [Umbrellaisnothere/Ascii-Flower-Bouquet](https://github.com/Umbrellaisnothere/Ascii-Flower-Bouquet) (originally by [Alish Sharma](https://github.com/alishsharma17/Ascii-Flower-Bouquet-)) and changes the flowers and the band that holds them together.
 
-The bouquet is made of three flower types, each in its own file:
+The bouquets are made from eight flower types, each in its own file:
 
-- **Light green tulips**
-- **Pink lilies**
-- **White roses**
-- **Yellow dandelions** 
-- **purple orchids**
-- **cherry blossoms**
-- **red hibiscus**
-- **orange dahlias**
+- **Light green tulips**, **pink lilies**, **white roses**
+- **Yellow dandelions**, **purple orchids**, **cherry blossoms**, **red hibiscus**, **orange dahlias**
 
 They are combined into **11 selectable or cycling 12-flower bouquets**, each tied with an **ocean-blue ribbon band and bow** that rotates with the bouquet.
 
@@ -63,51 +57,56 @@ A **layered spiral** rose with a ruffled five-lobed outer edge, cream-ivory bud 
 </p>
 
 ### Yellow dandelion — `dandelion.py`
- 
+
 A dense head of **fine ray petals** in staggered layers with a jagged rim, a golden heart, and spiky green bracts visible from the back, on a long stem with toothed basal leaves.
- 
+
 - **Color:** sunny yellow through gold
 - **Run it:** `python3 dandelion.py`
+
 <p align="center">
   <img src="some_previews/dandelion.png" alt="Standalone yellow dandelion" width="420">
 </p>
 
 ### Purple orchid — `orchid.py`
- 
+
 A moth-orchid with **two broad round petals**, three slim sepals (one on top, a pair pointing down), a dark magenta lip, and a pale column in the center.
- 
+
 - **Color:** orchid purple with a deep magenta lip
 - **Run it:** `python3 orchid.py`
+
 <p align="center">
   <img src="some_previews/orchid.png" alt="Standalone purple orchid" width="420">
 </p>
 
 ### Cherry blossom — `cherry_blossom.py`
- 
+
 Five **rounded, notched petals** that meet in small V-gaps, deeper pink toward the center, with fine stamens tipped in red, on a brown twig with small leaves.
- 
+
 - **Color:** pale blush pink fading to white
 - **Run it:** `python3 cherry_blossom.py`
+
 <p align="center">
   <img src="some_previews/cherry_blossom.png" alt="Standalone cherry blossom" width="420">
 </p>
 
 ### Red hibiscus — `hibiscus.py`
- 
+
 Five **broad, twisting, ruffle-edged petals** around a dark throat, with a long stamen column sweeping out of the center, pollen-dusted and tipped with a red stigma.
- 
+
 - **Color:** vivid red with a near-black throat and yellow pollen
 - **Run it:** `python3 hibiscus.py`
+
 <p align="center">
   <img src="some_previews/hibiscus.png" alt="Standalone red hibiscus" width="420">
 </p>
 
 ### Orange dahlia — `dahlia.py`
- 
+
 **Concentric rings of pointed petals**, each ring interleaved with the one before it and shaded darker at its inner edge, around a golden heart.
- 
+
 - **Color:** sunset orange through gold
 - **Run it:** `python3 dahlia.py`
+
 <p align="center">
   <img src="some_previews/dahlia.png" alt="Standalone orange dahlia" width="420">
 </p>
@@ -125,7 +124,7 @@ A 3D ocean-blue **collar band** wrapped around the paper cone, with a center kno
 
 ## The 11 bouquets
 
-Each arrangement has **12 flowers**. Pick one with `--bouquet 1..11`, or cycle through all four with `--cycle`.
+Each arrangement has **12 flowers**. Pick one with `--bouquet 1..11`, or cycle through all of them with `--cycle`.
 
 | # | Name | Mix | Preview |
 | --- | --- | --- | --- |
@@ -151,7 +150,7 @@ The layouts and render engine live in `bouquets.py` and `engine.py`. `bouquet3d.
 
 ## View in a browser
 
-Open `index.html` locally to view the bouquet gallery. It uses responsive previews, 20 FPS spinning animations, and play/pause controls. It respects reduced-motion and data-saver preferences by starting with a still image. Click the image for fullscreen (close with × or Escape); use the PNG/GIF links beside the close button to save the still image or animated version. It needs no build step.
+Open `index.html` locally to view the bouquet gallery. It uses responsive previews, 20 FPS spinning animations, play/pause controls, and swipe, arrow-key and button navigation between bouquets. It respects reduced-motion and data-saver preferences by starting with a still image. Click the image for fullscreen (close with × or Escape); use the PNG/GIF links beside the close button to save the still image or animated version. It needs no build step.
 
 To deploy it on Vercel, import this repository and deploy it as a static site using the repository root. No framework or build command is required.
 
@@ -163,22 +162,22 @@ You only need **Python 3**. No packages are required to run anything in the term
 # Bouquet 1 (Classic Trio)
 python3 bouquet3d.py
 
-# Choose a specific bouquet (1..4)
+# Choose a specific bouquet (1..11)
 python3 bouquet3d.py --bouquet 2
 
-# Cycle through all 4 bouquets automatically
+# Cycle through all the bouquets automatically
 python3 bouquet3d.py --cycle
 
 # Run each flower, or the band, on its own
 python3 tulip.py
 python3 lily.py
 python3 rose.py
-python3 band.py
 python3 dandelion.py
 python3 orchid.py
 python3 cherry_blossom.py
 python3 hibiscus.py
 python3 dahlia.py
+python3 band.py
 ```
 
 Press `Ctrl+C` to stop.
@@ -192,6 +191,32 @@ Press `Ctrl+C` to stop.
 - `--message TEXT`: customize the message under the bouquet
 - `--preview` / `--all-previews`: write PNG and spinning GIF previews to `previews/` (requires [Pillow](https://pypi.org/project/pillow/), used only for image export)
 
+### Optimizing previews for the website
+
+The gallery plays small `.webm` / `.mp4` loops instead of the large GIFs (about 90% smaller), and falls back to the GIF if a browser can't play video. After generating previews, run:
+
+```bash
+python3 optimize_previews.py            # needs ffmpeg on your PATH
+python3 optimize_previews.py --videos-only   # leave the GIFs untouched
+```
+
+This writes `bouquet_N.webm` and `bouquet_N.mp4` next to each GIF and re-encodes the GIF to 64 colors for lighter downloads.
+
+## Tests
+
+```bash
+pip install pytest
+python3 -m pytest
+```
+
+The tests check that every flower draws valid pixels at every angle, that each bouquet has 12 known flowers and renders, that the command line works, and that `index.html` lists the same bouquets as `bouquets.py`. They also keep a saved fingerprint of each bouquet's rendered frame, so an accidental visual change fails the tests. If you changed how something looks on purpose, refresh the fingerprints with:
+
+```bash
+UPDATE_SNAPSHOTS=1 python3 -m pytest tests/test_bouquets.py
+```
+
+The same tests run automatically on every push and pull request (see `.github/workflows/tests.yml`).
+
 ## Tips
 
 - Make the terminal window roomy, or zoom out slightly (`Ctrl -` / `Cmd -`), so the petals stay readable.
@@ -199,6 +224,4 @@ Press `Ctrl+C` to stop.
 
 ## License & credit
 
-MIT License — NOTICE `Umbrellaisnothere/Ascii-Flower-Bouquet`). See `LICENSE`. 
-
-<3
+MIT License — NOTICE `Umbrellaisnothere/Ascii-Flower-Bouquet`). See `LICENSE`.

@@ -1,18 +1,15 @@
 """Pink lily: six pointed petals with deep rose throat and golden stamens."""
 
 import math
-import random
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from engine import (  # noqa: E402
-    GREENS,
     PETAL_SHADE,
-    make_argparser,
-    make_leaf_points,
-    run_entity,
+    build_flower_scene,
+    run_standalone,
 )
 
 LILY_PINK = [168, 205, 211, 211, 218, 225]
@@ -97,47 +94,24 @@ def draw_lily(plot, fx, fy, zt, rx, ry, dim, rot, view=1.0, side=0.0):
 
 def build_lily_scene():
     """Standalone spinning pink lily with stem and narrow lily leaves."""
-    rnd = random.Random(22)
-    pts = []
-    pos = (0.0, 0.30, 0.0)
-
-    for j in range(60):
-        t = j / 59
-        y = 0.20 - 0.66 * t
-        for k in range(6):
-            a = k / 6 * 2 * math.pi
-            pts.append((
-                0.020 * math.cos(a), y, 0.020 * math.sin(a),
-                math.cos(a), 0.0, math.sin(a), GREENS, -0.05, True, None,
-            ))
-
-    pts.extend(make_leaf_points((0.02, -0.10, 0.0), (0.75, 0.35, 0.25), L=0.38, W=0.06))
-    pts.extend(make_leaf_points((-0.02, -0.20, 0.0), (-0.75, 0.30, -0.20), L=0.36, W=0.06))
-    pts.extend(make_leaf_points((0.0, -0.28, 0.02), (0.15, 0.25, 0.80), L=0.34, W=0.055))
-
-    flowers = [{
-        "pos": pos,
-        "axis": (0.0, 0.35, 0.94),
-        "radius": 0.29,
-        "y_stretch": 1.0,
-        "seed": 0.0,
-        "draw": draw_lily,
-    }]
-
-    sparkles = [
-        (0.46 * math.cos(a), rnd.uniform(-0.2, 0.65), 0.46 * math.sin(a),
-         rnd.uniform(0, 6.28), rnd.uniform(1.8, 3.8))
-        for a in (i / 14 * 2 * math.pi for i in range(14))
-    ]
-    return pts, flowers, [], sparkles
+    return build_flower_scene(
+        draw_lily,
+        seed=22,
+        radius=0.29,
+        flower_y=0.3,
+        sparkle_radius=0.46,
+        leaves=[
+            ((0.02, -0.1, 0.0), (0.75, 0.35, 0.25), 0.38, 0.06),
+            ((-0.02, -0.2, 0.0), (-0.75, 0.3, -0.2), 0.36, 0.06),
+            ((0.0, -0.28, 0.02), (0.15, 0.25, 0.8), 0.34, 0.055),
+        ],
+    )
 
 
 if __name__ == "__main__":
-    parser = make_argparser("Spinning ASCII pink lily.")
-    args = parser.parse_args()
-    run_entity(
-        build_lily_scene(),
-        args,
+    run_standalone(
+        build_lily_scene,
+        "Spinning ASCII pink lily.",
         preview_stem="lily",
         message="pink lily ♥",
     )

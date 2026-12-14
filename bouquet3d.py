@@ -1,6 +1,6 @@
 """Spinning 3D ASCII Flower Bouquet
 
-This combines light green tulips, pink lilies, white roses dandelions, orchids, cherry blossoms, hibiscus and dahlias into selectable or cycling bouquets, held together by an ocean-blue ribbon band and bow.
+This combines tulips, lilies, roses, dandelions, orchids, cherry blossoms, hibiscus and dahlias into selectable or cycling bouquets, held together by an ocean-blue ribbon band and bow.
 """
 import math
 import os
@@ -18,13 +18,13 @@ from engine import (  # noqa: E402
     RESET,
     SPIN_SPEED,
     compute_scene_bounds,
-    grid_to_image,
-    grid_to_plain,
     make_argparser,
     render,
-    render_grid,
+    save_png_still,
+    save_spin_gif,
     seeded_hearts,
     update_hearts,
+    write_text_frames,
 )
 
 MESSAGE = "for you ♥"
@@ -103,51 +103,27 @@ def _export_outputs(args):
         hint = f"[{spec['id']}/{len(BOUQUET_SPECS)}] {spec['subtitle']}"
         stem = args.name or f"bouquet_{spec['id']}"
         hearts = seeded_hearts(seed=10 + bid)
+        shared = dict(message=msg, hint=hint, bounds=bounds, speed=args.speed)
 
         n = args.frames or (4 if args.save_frames and bid == ids[0] else 0)
         if n:
-            if args.save_frames:
-                args.save_frames.mkdir(parents=True, exist_ok=True)
-            for i in range(n):
-                t = i * (2 * math.pi / max(args.speed, 1e-6)) / max(n, 1)
-                chars, colors = render_grid(
-                    scene, t, cols, rows, hearts,
-                    message=msg, hint=hint, bounds=bounds, spin_speed=args.speed,
-                )
-                plain = grid_to_plain(chars)
-                if args.save_frames:
-                    out_txt = args.save_frames / f"{stem}_frame_{i:02d}.txt"
-                    out_txt.write_text(plain + "\n", encoding="utf-8")
-                else:
-                    if i:
-                        print("\n" + "-" * min(cols, 72) + "\n")
-                    print(plain)
+            write_text_frames(
+                scene, n, cols, rows, hearts,
+                save_dir=args.save_frames, stem=stem, **shared,
+            )
 
         if args.preview or args.all_previews:
             args.preview_dir.mkdir(parents=True, exist_ok=True)
             # Still frame facing front-ish (t=0.25 -> ~8.6 deg) so bow + dome read clearly
-            chars, colors = render_grid(
-                scene, 0.25, cols, rows, hearts,
-                message=msg, hint=hint, bounds=bounds, spin_speed=args.speed,
+            save_png_still(
+                scene, args.preview_dir / f"{stem}.png", 0.25,
+                cols, rows, hearts, **shared,
             )
-            png_path = args.preview_dir / f"{stem}.png"
-            grid_to_image(chars, colors, font_size=14).save(png_path, "PNG")
-            print(f"Saved {png_path}")
 
-            imgs = []
             cycle_seconds = 2 * math.pi / max(args.speed, 1e-6)
             n_gif = min(600, max(2, round(cycle_seconds * 20)))
             gif_duration = round(cycle_seconds * 1000 / n_gif / 10) * 10
             gif_duration = min(655350, max(10, gif_duration))
-            for i in range(n_gif):
-                t = i * (2 * math.pi / max(args.speed, 1e-6)) / n_gif
-                h = seeded_hearts(seed=10 + bid)
-                update_hearts(h, t)
-                c_g, col_g = render_grid(
-                    scene, t, cols, rows, h,
-                    message=msg, hint=hint, bounds=bounds, spin_speed=args.speed,
-                )
-                imgs.append(grid_to_image(c_g, col_g, font_size=11))
             if args.all_previews:
                 gif_name = (
                     "bouquet_spin.gif"
@@ -156,16 +132,11 @@ def _export_outputs(args):
                 )
             else:
                 gif_name = f"{stem}.gif"
-            gif_path = args.preview_dir / gif_name
-            imgs[0].save(
-                gif_path,
-                save_all=True,
-                append_images=imgs[1:],
-                duration=gif_duration,
-                loop=0,
-                optimize=True,
+            save_spin_gif(
+                scene, args.preview_dir / gif_name, cols, rows,
+                n_frames=n_gif, duration=gif_duration,
+                hearts_seed=10 + bid, optimize=True, **shared,
             )
-            print(f"Saved {gif_path}")
 
 
 def main():

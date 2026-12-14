@@ -74,6 +74,64 @@ def make_leaf_points(base, d, L=0.30, W=0.07):
     return pts
 
 
+def make_stem_points(radius=0.020, palette=GREENS):
+    """Build the ring-by-ring points of a standalone flower's stem."""
+    pts = []
+    for j in range(60):
+        t = j / 59
+        y = 0.20 - 0.66 * t
+        for k in range(6):
+            a = k / 6 * 2 * math.pi
+            pts.append((
+                radius * math.cos(a), y, radius * math.sin(a),
+                math.cos(a), 0.0, math.sin(a), palette, -0.05, True, None,
+            ))
+    return pts
+
+
+def make_sparkles(seed, radius=0.45, count=14):
+    """Build the twinkling sparkles that float around a standalone flower."""
+    rnd = random.Random(seed)
+    return [
+        (radius * math.cos(a), rnd.uniform(-0.2, 0.65), radius * math.sin(a),
+         rnd.uniform(0, 6.28), rnd.uniform(1.8, 3.8))
+        for a in (i / count * 2 * math.pi for i in range(count))
+    ]
+
+
+def build_flower_scene(
+    draw_fn,
+    *,
+    seed,
+    radius,
+    leaves,
+    flower_y=0.30,
+    y_stretch=1.0,
+    phase=0.0,
+    stem_radius=0.020,
+    stem_palette=GREENS,
+    sparkle_radius=0.45,
+):
+    """Build the scene for one standalone flower: stem, leaves, bloom, sparkles.
+
+    ``leaves`` is a list of ``(base, direction, length, width)`` tuples, and
+    ``seed`` makes the sparkle positions repeatable.
+    """
+    pts = make_stem_points(stem_radius, stem_palette)
+    for base, direction, length, width in leaves:
+        pts.extend(make_leaf_points(base, direction, L=length, W=width))
+
+    flowers = [{
+        "pos": (0.0, flower_y, 0.0),
+        "axis": (0.0, 0.35, 0.94),
+        "radius": radius,
+        "y_stretch": y_stretch,
+        "seed": phase,
+        "draw": draw_fn,
+    }]
+    return pts, flowers, [], make_sparkles(seed, sparkle_radius)
+
+
 def compute_scene_bounds(scene, tilt=TILT, cam_dist=CAM_DIST, pivot_y=PIVOT_Y):
     """Measure projected extents over a full 360-degree spin so nothing is cropped."""
     pts, flowers, babies, sparkles = scene
@@ -369,6 +427,75 @@ def seeded_hearts(seed=7):
     ]
 
 
+def write_text_frames(
+    scene, n, cols, rows, hearts, *, message, hint, bounds, speed,
+    save_dir=None, stem="frame",
+):
+    """Render ``n`` evenly spaced frames as plain text: saved to files or printed."""
+    if save_dir:
+        save_dir.mkdir(parents=True, exist_ok=True)
+    for i in range(n):
+        t = i * (2 * math.pi / max(speed, 1e-6)) / max(n, 1)
+        chars, colors = render_grid(
+            scene, t, cols, rows, hearts,
+            message=message, hint=hint, bounds=bounds, spin_speed=speed,
+        )
+        plain = grid_to_plain(chars)
+        if save_dir:
+            (save_dir / f"{stem}_frame_{i:02d}.txt").write_text(
+                plain + "\n", encoding="utf-8"
+            )
+        else:
+            if i:
+                print("\n" + "-" * min(cols, 72) + "\n")
+            print(plain)
+
+
+def save_png_still(
+    scene, path, t, cols, rows, hearts, *, message, hint, bounds, speed,
+):
+    """Render one frame at time ``t`` and save it as a PNG (needs Pillow)."""
+    chars, colors = render_grid(
+        scene, t, cols, rows, hearts,
+        message=message, hint=hint, bounds=bounds, spin_speed=speed,
+    )
+    grid_to_image(chars, colors, font_size=14).save(path, "PNG")
+    print(f"Saved {path}")
+
+
+def save_spin_gif(
+    scene, path, cols, rows, *, message, hint, bounds, speed,
+    n_frames, duration, hearts_seed=7, optimize=False,
+):
+    """Render one full rotation as a looping GIF (needs Pillow)."""
+    imgs = []
+    for i in range(n_frames):
+        t = i * (2 * math.pi / max(speed, 1e-6)) / n_frames
+        hearts = seeded_hearts(seed=hearts_seed)
+        update_hearts(hearts, t)
+        chars, colors = render_grid(
+            scene, t, cols, rows, hearts,
+            message=message, hint=hint, bounds=bounds, spin_speed=speed,
+        )
+        imgs.append(grid_to_image(chars, colors, font_size=11))
+    options = {"optimize": True} if optimize else {}
+    imgs[0].save(
+        path,
+        save_all=True,
+        append_images=imgs[1:],
+        duration=duration,
+        loop=0,
+        **options,
+    )
+    print(f"Saved {path}")
+
+
+def run_standalone(build_scene, description, preview_stem, message):
+    """Entry point shared by the single-flower scripts: parse args, then run."""
+    args = make_argparser(description).parse_args()
+    run_entity(build_scene(), args, preview_stem=preview_stem, message=message)
+
+
 def run_entity(
     scene,
     args,
@@ -385,55 +512,25 @@ def run_entity(
         cols = args.cols or 100
         rows = args.rows or 44
         hearts = seeded_hearts()
-        if args.save_frames:
-            args.save_frames.mkdir(parents=True, exist_ok=True)
         n = args.frames or (4 if args.save_frames else 0)
-        for i in range(n):
-            t = i * (2 * math.pi / max(args.speed, 1e-6)) / max(n, 1)
-            chars, colors = render_grid(
-                scene, t, cols, rows, hearts,
-                message=message, hint=hint, bounds=bounds, spin_speed=args.speed,
-            )
-            plain = grid_to_plain(chars)
-            if args.save_frames:
-                (args.save_frames / f"{preview_stem}_frame_{i:02d}.txt").write_text(
-                    plain + "\n", encoding="utf-8"
-                )
-            else:
-                if i:
-                    print("\n" + "-" * min(cols, 72) + "\n")
-                print(plain)
+        shared = dict(message=message, hint=hint, bounds=bounds, speed=args.speed)
+        write_text_frames(
+            scene, n, cols, rows, hearts,
+            save_dir=args.save_frames, stem=preview_stem, **shared,
+        )
 
         if args.preview:
             args.preview_dir.mkdir(parents=True, exist_ok=True)
             stem = args.name or preview_stem
-            chars, colors = render_grid(
-                scene, still_t, cols, rows, hearts,
-                message=message, hint=hint, bounds=bounds, spin_speed=args.speed,
+            save_png_still(
+                scene, args.preview_dir / f"{stem}.png", still_t,
+                cols, rows, hearts, **shared,
             )
-            png_path = args.preview_dir / f"{stem}.png"
-            grid_to_image(chars, colors, font_size=14).save(png_path, "PNG")
-            print(f"Saved {png_path}")
             if gif:
-                imgs = []
-                for i in range(n_gif):
-                    t = i * (2 * math.pi / max(args.speed, 1e-6)) / n_gif
-                    h = seeded_hearts()
-                    update_hearts(h, t)
-                    c_g, col_g = render_grid(
-                        scene, t, cols, rows, h,
-                        message=message, hint=hint, bounds=bounds, spin_speed=args.speed,
-                    )
-                    imgs.append(grid_to_image(c_g, col_g, font_size=11))
-                gif_path = args.preview_dir / f"{stem}.gif"
-                imgs[0].save(
-                    gif_path,
-                    save_all=True,
-                    append_images=imgs[1:],
-                    duration=int(1000 / 12),
-                    loop=0,
+                save_spin_gif(
+                    scene, args.preview_dir / f"{stem}.gif", cols, rows,
+                    n_frames=n_gif, duration=int(1000 / 12), **shared,
                 )
-                print(f"Saved {gif_path}")
         return
 
     if os.name == "nt":

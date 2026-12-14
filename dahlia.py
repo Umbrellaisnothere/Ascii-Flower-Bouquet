@@ -1,18 +1,15 @@
 """Orange dahlia: tightly packed rings of pointed petals around a golden heart."""
 
 import math
-import random
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from engine import (  # noqa: E402
-    GREENS,
     PETAL_SHADE,
-    make_argparser,
-    make_leaf_points,
-    run_entity,
+    build_flower_scene,
+    run_standalone,
 )
 
 DAHLIA_ORANGE = [130, 166, 172, 208, 214, 215]
@@ -93,46 +90,25 @@ def draw_dahlia(plot, fx, fy, zt, rx, ry, dim, rot, view=1.0, side=0.0):
 
 def build_dahlia_scene():
     """Standalone spinning dahlia with a sturdy stem and serrated leaves."""
-    rnd = random.Random(88)
-    pts = []
-    pos = (0.0, 0.31, 0.0)
-
-    for j in range(60):
-        t = j / 59
-        y = 0.20 - 0.66 * t
-        for k in range(6):
-            a = k / 6 * 2 * math.pi
-            pts.append((
-                0.024 * math.cos(a), y, 0.024 * math.sin(a),
-                math.cos(a), 0.0, math.sin(a), GREENS, -0.05, True, None,
-            ))
-
-    pts.extend(make_leaf_points((0.02, -0.12, 0.0), (0.72, 0.30, 0.25), L=0.38, W=0.090))
-    pts.extend(make_leaf_points((-0.02, -0.22, 0.0), (-0.70, 0.26, -0.22), L=0.38, W=0.090))
-
-    flowers = [{
-        "pos": pos,
-        "axis": (0.0, 0.35, 0.94),
-        "radius": 0.29,
-        "y_stretch": 1.0,
-        "seed": 0.6,
-        "draw": draw_dahlia,
-    }]
-
-    sparkles = [
-        (0.46 * math.cos(a), rnd.uniform(-0.2, 0.65), 0.46 * math.sin(a),
-         rnd.uniform(0, 6.28), rnd.uniform(1.8, 3.8))
-        for a in (i / 14 * 2 * math.pi for i in range(14))
-    ]
-    return pts, flowers, [], sparkles
+    return build_flower_scene(
+        draw_dahlia,
+        seed=88,
+        radius=0.29,
+        flower_y=0.31,
+        phase=0.6,
+        stem_radius=0.024,
+        sparkle_radius=0.46,
+        leaves=[
+            ((0.02, -0.12, 0.0), (0.72, 0.3, 0.25), 0.38, 0.09),
+            ((-0.02, -0.22, 0.0), (-0.7, 0.26, -0.22), 0.38, 0.09),
+        ],
+    )
 
 
 if __name__ == "__main__":
-    parser = make_argparser("Spinning ASCII orange dahlia.")
-    args = parser.parse_args()
-    run_entity(
-        build_dahlia_scene(),
-        args,
+    run_standalone(
+        build_dahlia_scene,
+        "Spinning ASCII orange dahlia.",
         preview_stem="dahlia",
         message="orange dahlia ♥",
     )
