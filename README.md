@@ -189,6 +189,7 @@ Press `Ctrl+C` to stop.
 - `--cols N --rows N`: override terminal dimensions
 - `--speed RAD`: override spin speed (default `0.6`)
 - `--message TEXT`: customize the message under the bouquet
+- `--no-text`: leave out the message and hint lines, so only the bouquet is drawn (works live and in exports)
 - `--preview` / `--all-previews`: write PNG and spinning GIF previews to `previews/` (requires [Pillow](https://pypi.org/project/pillow/), used only for image export)
 
 ### Optimizing previews for the website
@@ -201,6 +202,25 @@ python3 optimize_previews.py --videos-only   # leave the GIFs untouched
 ```
 
 This writes `bouquet_N.webm` and `bouquet_N.mp4` next to each GIF and re-encodes the GIF to 64 colors for lighter downloads.
+
+### Wallpapers
+
+`wallpaper.py` draws a text-free bouquet at the exact size of a screen (re-drawn for that shape, never stretched) and saves a PNG plus MP4 and WebM loops of one full rotation:
+
+```bash
+python3 wallpaper.py --bouquet 4 --size auto        # detect this screen
+python3 wallpaper.py --bouquet 9 --size 2560x1440   # or give a size
+python3 wallpaper.py --all --size phone --formats png
+```
+
+- `--size`: `auto`, `WIDTHxHEIGHT`, or a preset (`720p`, `1080p`, `1440p`, `4k`, `ultrawide`, `phone`)
+- `--formats`: any of `png`, `mp4`, `webm`, `gif` (default `png,mp4,webm`)
+- `--fps`, `--crf`: video smoothness and quality (higher `--crf` = smaller file)
+- `--fill`: how much of the screen the drawing may use (default `0.85`)
+- `--message TEXT`: add words under the bouquet (none by default)
+- needs Pillow, and [ffmpeg](https://ffmpeg.org/download.html) for the video formats
+
+The website offers ready-made 1920x1080 and 1080x2340 wallpapers in `some_previews/wallpapers/`, chosen from the visitor's screen shape.
 
 ## Tests
 

@@ -201,13 +201,19 @@ def render_grid(
     cam_dist=CAM_DIST,
     pivot_y=PIVOT_Y,
     spin_speed=SPIN_SPEED,
+    text=True,
 ):
+    """Draw one frame into a (chars, colors) grid.
+
+    ``text=False`` leaves out the message and hint lines and uses the whole
+    grid for the bouquet (used by wallpapers and ``--no-text``).
+    """
     pts, flowers, babies, sparkles = scene
     chars = [[" "] * cols for _ in range(rows)]
     colors = [[0] * cols for _ in range(rows)]
     zbuf = [[-1e9] * cols for _ in range(rows)]
 
-    view_rows = rows - 2
+    view_rows = rows - 2 if text else rows
     if bounds is None:
         bounds = compute_scene_bounds(scene, tilt=tilt, cam_dist=cam_dist, pivot_y=pivot_y)
     yt_min, yt_max, xr_max = bounds
@@ -217,7 +223,7 @@ def render_grid(
     scale = max(1.0, min((view_rows - 3.0) / span_y, (cols - 4.0) / (span_x * 1.05)))
     sx_scale = scale * 2.0
     cx = cols / 2
-    cy = 1.5 + yt_max * scale + max(0.0, (view_rows - 3.0 - span_y * scale) * 0.45)
+    cy = 1.5 + yt_max * scale + max(0.0, (view_rows - 3.0 - span_y * scale) * (0.45 if text else 0.5))
 
     ang = t * spin_speed
     ca, sa = math.cos(ang), math.sin(ang)
@@ -305,6 +311,9 @@ def render_grid(
         elif tw > 0.0:
             plot(col, row, zt, "·", 218)
 
+    if not text:
+        return chars, colors
+
     mrow = rows - 2
     start = max(0, (cols - len(message)) // 2)
     shift = int(t * 6)
@@ -371,6 +380,11 @@ def _find_mono_font(size):
         "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf",
         "/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf",
         "/usr/share/fonts/truetype/liberation/LiberationMono-Regular.ttf",
+        # macOS and Windows (only reached when the Linux fonts above are missing)
+        "/System/Library/Fonts/Menlo.ttc",
+        "/System/Library/Fonts/Monaco.ttf",
+        "C:/Windows/Fonts/consola.ttf",
+        "C:/Windows/Fonts/cour.ttf",
     ]
     for path in candidates:
         if os.path.exists(path):
@@ -405,6 +419,36 @@ def grid_to_image(chars, colors, font_size=14, bg=(26, 28, 35)):
     return img
 
 
+def grid_to_wallpaper(chars, colors, width, height, font_size, bg=(26, 28, 35)):
+    """Draw a grid centred on a ``width`` x ``height`` canvas (needs Pillow)."""
+    from PIL import Image, ImageDraw
+
+    font = _find_mono_font(font_size)
+    cw, ch = wallpaper_cell(font_size)
+    rows = len(chars)
+    cols = len(chars[0]) if rows else 0
+    img = Image.new("RGB", (width, height), bg)
+    draw = ImageDraw.Draw(img)
+    x0 = (width - cols * cw) // 2
+    y0 = (height - rows * ch) // 2
+    for r in range(rows):
+        y = y0 + r * ch
+        for c in range(cols):
+            glyph = chars[r][c]
+            if glyph != " ":
+                draw.text((x0 + c * cw, y), glyph, font=font, fill=xterm256_to_rgb(colors[r][c]))
+    return img
+
+
+def wallpaper_cell(font_size):
+    """Pixel size of one character cell at ``font_size`` (width, height)."""
+    from PIL import Image, ImageDraw
+
+    font = _find_mono_font(font_size)
+    bbox = ImageDraw.Draw(Image.new("RGB", (1, 1))).textbbox((0, 0), "M", font=font)
+    return max(6, bbox[2] - bbox[0] + 1), max(10, int(font_size * 1.28))
+
+
 def make_argparser(description):
     p = argparse.ArgumentParser(description=description)
     p.add_argument("--frames", type=int, default=0, help="Print N plain-text frames and exit.")
@@ -429,7 +473,7 @@ def seeded_hearts(seed=7):
 
 def write_text_frames(
     scene, n, cols, rows, hearts, *, message, hint, bounds, speed,
-    save_dir=None, stem="frame",
+    save_dir=None, stem="frame", text=True,
 ):
     """Render ``n`` evenly spaced frames as plain text: saved to files or printed."""
     if save_dir:
@@ -438,7 +482,7 @@ def write_text_frames(
         t = i * (2 * math.pi / max(speed, 1e-6)) / max(n, 1)
         chars, colors = render_grid(
             scene, t, cols, rows, hearts,
-            message=message, hint=hint, bounds=bounds, spin_speed=speed,
+            message=message, hint=hint, bounds=bounds, spin_speed=speed, text=text,
         )
         plain = grid_to_plain(chars)
         if save_dir:
@@ -452,12 +496,12 @@ def write_text_frames(
 
 
 def save_png_still(
-    scene, path, t, cols, rows, hearts, *, message, hint, bounds, speed,
+    scene, path, t, cols, rows, hearts, *, message, hint, bounds, speed, text=True,
 ):
     """Render one frame at time ``t`` and save it as a PNG (needs Pillow)."""
     chars, colors = render_grid(
         scene, t, cols, rows, hearts,
-        message=message, hint=hint, bounds=bounds, spin_speed=speed,
+        message=message, hint=hint, bounds=bounds, spin_speed=speed, text=text,
     )
     grid_to_image(chars, colors, font_size=14).save(path, "PNG")
     print(f"Saved {path}")
@@ -465,7 +509,7 @@ def save_png_still(
 
 def save_spin_gif(
     scene, path, cols, rows, *, message, hint, bounds, speed,
-    n_frames, duration, hearts_seed=7, optimize=False,
+    n_frames, duration, hearts_seed=7, optimize=False, text=True,
 ):
     """Render one full rotation as a looping GIF (needs Pillow)."""
     imgs = []
@@ -475,7 +519,7 @@ def save_spin_gif(
         update_hearts(hearts, t)
         chars, colors = render_grid(
             scene, t, cols, rows, hearts,
-            message=message, hint=hint, bounds=bounds, spin_speed=speed,
+            message=message, hint=hint, bounds=bounds, spin_speed=speed, text=text,
         )
         imgs.append(grid_to_image(chars, colors, font_size=11))
     options = {"optimize": True} if optimize else {}

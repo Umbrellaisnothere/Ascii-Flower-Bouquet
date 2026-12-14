@@ -675,6 +675,77 @@
         text-wrap: pretty;
       }
 
+      /* ---------- Wallpaper ---------- */
+
+      .wallpaper {
+        display: grid;
+        gap: 1rem;
+        margin-top: 1.5rem;
+        padding: 1.25rem;
+        border: 1px solid var(--line);
+        border-radius: 1.25rem;
+        background: var(--surface);
+      }
+
+      .wallpaper h2 {
+        margin: 0;
+        font-family: var(--font-serif);
+        font-size: clamp(1.2rem, 3.8vw, 1.5rem);
+        font-weight: 500;
+        letter-spacing: -0.01em;
+      }
+
+      .wallpaper p {
+        margin: 0.4rem 0 0;
+        color: var(--muted);
+        font-size: 0.92rem;
+        text-wrap: pretty;
+      }
+
+      .wallpaper-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.6rem;
+      }
+
+      .wp-button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        min-height: 2.75rem;
+        padding: 0.5rem 1.1rem;
+        border: 1px solid var(--line-strong);
+        border-radius: 999px;
+        background: #ffffff0d;
+        color: var(--text);
+        font-weight: 600;
+        text-decoration: none;
+      }
+
+      .wp-button svg {
+        width: 1.1rem;
+        height: 1.1rem;
+      }
+
+      .wp-button:focus-visible {
+        outline: 3px solid var(--gold);
+        outline-offset: 2px;
+      }
+
+      @media (hover: hover) {
+        .wp-button:hover {
+          background: #ffffff1c;
+        }
+      }
+
+      .wallpaper .link-button {
+        display: inline;
+        min-height: 0;
+        padding: 0;
+        font-size: inherit;
+      }
+
       /* ---------- Buttons ---------- */
 
       button {
@@ -1093,6 +1164,10 @@
           justify-content: center;
         }
 
+        .wp-button {
+          flex: 1 1 100%;
+        }
+
         .dev-content {
           padding: 1rem;
         }
@@ -1381,9 +1456,31 @@ cd Ascii-Flower-Bouquet</code></pre>
                       <dd>Change the words under the bouquet.</dd>
                       <dt><code>--speed 0.9</code></dt>
                       <dd>Spin faster or slower (the default is 0.6).</dd>
+                      <dt><code>--no-text</code></dt>
+                      <dd>Leave out the message and the little hint line, so it is only the bouquet.</dd>
                       <dt><code>--preview</code></dt>
                       <dd>Save a PNG and a GIF of the bouquet. This one needs <code>pip install pillow</code>.</dd>
                     </dl>
+                  </li>
+                  <li class="step">
+                    <span class="step-title">Make a wallpaper for your exact screen</span>
+                    <div class="code-block">
+                      <pre><code data-dev-wallpaper>python3 wallpaper.py --bouquet 1 --size auto</code></pre>
+                      <button class="copy-button" type="button" data-copy aria-label="Copy the wallpaper command">Copy</button>
+                    </div>
+                    <p class="step-note">
+                      This detects your screen, redraws the bouquet to fit its
+                      exact shape and saves a text-free PNG, MP4 and WebM in a
+                      <code>wallpapers</code> folder. It needs
+                      <code>pip install pillow</code> and
+                      <a href="https://ffmpeg.org/download.html" rel="noopener">ffmpeg</a>
+                      for the videos. If it cannot detect the screen, give a size,
+                      such as <code>--size 2560x1440</code>, or a preset:
+                      <code>1080p</code>, <code>1440p</code>, <code>4k</code>,
+                      <code>ultrawide</code> or <code>phone</code>. Add
+                      <code>--formats png</code> for a still only, or
+                      <code>--all</code> for every bouquet.
+                    </p>
                   </li>
                 </ol>
                 <p class="dev-tip">
@@ -1436,6 +1533,31 @@ cd Ascii-Flower-Bouquet</code></pre>
         <span class="touch-hint">Swipe the bouquet left or right to browse.</span>
         <span class="key-hint">Use <kbd>←</kbd> <kbd>→</kbd> to browse.</span>
       </p>
+
+      <section class="wallpaper reveal" aria-labelledby="wallpaper-title">
+        <div>
+          <h2 id="wallpaper-title">Use it as a wallpaper</h2>
+          <p id="wallpaper-note">
+            Text-free versions of the selected bouquet, ready to set as your
+            background.
+          </p>
+        </div>
+        <div class="wallpaper-actions">
+          <a class="wp-button" id="wallpaper-video" href="some_previews/wallpapers/bouquet_1_1920x1080.webm" download>
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M12 3v12m0 0 4-4m-4 4-4-4M5 17v3h14v-3" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" />
+            </svg>
+            <span>Moving wallpaper (WebM)</span>
+          </a>
+          <a class="wp-button" id="wallpaper-still" href="some_previews/wallpapers/bouquet_1_1920x1080.png" download>
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M12 3v12m0 0 4-4m-4 4-4-4M5 17v3h14v-3" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" />
+            </svg>
+            <span>Still wallpaper (PNG)</span>
+          </a>
+        </div>
+        <p id="wallpaper-tip"></p>
+      </section>
 
       <footer>
         Made to brighten your day <span aria-hidden="true">♥</span>
@@ -1640,6 +1762,10 @@ cd Ascii-Flower-Bouquet</code></pre>
       const devAnnounce = document.querySelector("#dev-announce");
       const devNames = [...document.querySelectorAll("[data-dev-name]")];
       const devCommand = document.querySelector("[data-dev-command]");
+      const devWallpaperCommand = document.querySelector("[data-dev-wallpaper]");
+      const wallpaperVideo = document.querySelector("#wallpaper-video");
+      const wallpaperStill = document.querySelector("#wallpaper-still");
+      const wallpaperTip = document.querySelector("#wallpaper-tip");
       const picker = document.querySelector("#picker");
       const prevButton = document.querySelector("#prev-button");
       const nextButton = document.querySelector("#next-button");
@@ -1842,6 +1968,30 @@ cd Ascii-Flower-Bouquet</code></pre>
         });
       }
 
+      // Ready-made wallpaper sizes: one landscape and one portrait.
+      const WALLPAPER_SIZES = { landscape: [1920, 1080], portrait: [1080, 2340] };
+      const screenPixels = (() => {
+        const ratio = window.devicePixelRatio || 1;
+        const w = Math.round(window.screen.width * ratio);
+        const h = Math.round(window.screen.height * ratio);
+        return { w, h, portrait: h > w };
+      })();
+
+      function updateWallpaper(bouquet, fileStem) {
+        const shape = screenPixels.portrait ? "portrait" : "landscape";
+        const [w, h] = WALLPAPER_SIZES[shape];
+        const base = `some_previews/wallpapers/bouquet_${selected + 1}_${w}x${h}`;
+        wallpaperVideo.href = `${base}.webm`;
+        wallpaperVideo.download = `${fileStem}-wallpaper-${w}x${h}.webm`;
+        wallpaperStill.href = `${base}.png`;
+        wallpaperStill.download = `${fileStem}-wallpaper-${w}x${h}.png`;
+        wallpaperTip.innerHTML =
+          `Your screen looks like ${screenPixels.w}\u00d7${screenPixels.h}, so these ` +
+          `are ${w}\u00d7${h} ${shape} files with a dark background that blends in. ` +
+          `Choose Fit or Fill in your system's wallpaper settings. Want it drawn at your exact size? ` +
+          `<button class="link-button" id="wallpaper-dev" type="button">Open the developer guide</button>.`;
+      }
+
       function renderSelectedBouquet(direction = 0, { scroll = true } = {}) {
         const bouquet = bouquets[selected];
         const fileStem = bouquet.name
@@ -1863,6 +2013,8 @@ cd Ascii-Flower-Bouquet</code></pre>
         mix.textContent = bouquet.mix;
         counter.textContent = `${selected + 1} / ${bouquets.length}`;
         devCommand.textContent = command;
+        devWallpaperCommand.textContent = `python3 wallpaper.py --bouquet ${selected + 1} --size auto`;
+        updateWallpaper(bouquet, fileStem);
         devNames.forEach((node) => {
           node.textContent = bouquet.name;
         });
@@ -2090,6 +2242,15 @@ cd Ascii-Flower-Bouquet</code></pre>
         devStatus.dataset.tone = "error";
         devHintLevel += 1;
       }
+
+      wallpaperTip.addEventListener("click", (event) => {
+        if (!event.target.closest("#wallpaper-dev")) return;
+        setDevOpen(true);
+        devToggle.scrollIntoView({
+          block: "center",
+          behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+        });
+      });
 
       devToggle.addEventListener("click", () => {
         setDevOpen(!devPanel.classList.contains("open"));

@@ -78,6 +78,7 @@ def _run_bouquet_live(args):
                     hint=hint,
                     bounds=bounds,
                     spin_speed=args.speed,
+                    text=not args.no_text,
                 )
             )
             sys.stdout.flush()
@@ -103,7 +104,10 @@ def _export_outputs(args):
         hint = f"[{spec['id']}/{len(BOUQUET_SPECS)}] {spec['subtitle']}"
         stem = args.name or f"bouquet_{spec['id']}"
         hearts = seeded_hearts(seed=10 + bid)
-        shared = dict(message=msg, hint=hint, bounds=bounds, speed=args.speed)
+        shared = dict(
+            message=msg, hint=hint, bounds=bounds, speed=args.speed,
+            text=not args.no_text,
+        )
 
         n = args.frames or (4 if args.save_frames and bid == ids[0] else 0)
         if n:
@@ -157,6 +161,10 @@ def main():
     parser.add_argument(
         "--message", default="",
         help="Custom message displayed beneath the bouquet.",
+    )
+    parser.add_argument(
+        "--no-text", action="store_true",
+        help="Leave out the message and hint lines (just the bouquet).",
     )
     args = parser.parse_args()
 
