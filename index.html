@@ -747,6 +747,69 @@
         }
       }
 
+      .wallpaper-progress {
+        height: 0.4rem;
+        overflow: hidden;
+        border-radius: 999px;
+        background: #ffffff14;
+      }
+
+      .wallpaper-progress > span {
+        display: block;
+        width: 0;
+        height: 100%;
+        background: var(--accent);
+      }
+
+      .wallpaper-progress[hidden] {
+        display: none;
+      }
+
+      .wallpaper details {
+        color: var(--muted);
+        font-size: 0.9rem;
+      }
+
+      .wallpaper summary {
+        min-height: 2.75rem;
+        padding-block: 0.6rem;
+        cursor: pointer;
+      }
+
+      .size-form {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: end;
+        gap: 0.6rem;
+      }
+
+      .size-form label {
+        display: grid;
+        gap: 0.25rem;
+        font-size: 0.8rem;
+      }
+
+      .size-form input {
+        width: 6.5rem;
+        min-height: 2.75rem;
+        padding: 0 0.7rem;
+        border: 1px solid var(--line-strong);
+        border-radius: 0.75rem;
+        background: #00000050;
+        color: var(--text);
+        font-family: var(--font-mono);
+        font-size: 1rem;
+      }
+
+      .size-form button {
+        min-height: 2.75rem;
+      }
+
+      .wp-button[disabled] {
+        opacity: 0.6;
+        cursor: progress;
+      }
+
       .wallpaper .link-button {
         display: inline;
         min-height: 0;
@@ -1546,8 +1609,8 @@ cd Ascii-Flower-Bouquet</code></pre>
         <div>
           <h2 id="wallpaper-title">Make it your wallpaper</h2>
           <p>
-            Tap a button and you get a picture of this bouquet sized exactly
-            for your screen.
+            Pick a still picture or a moving one. Either is made on the spot at
+            the size of your screen, with the bouquet filling it.
           </p>
         </div>
         <div class="wallpaper-actions">
@@ -1555,18 +1618,38 @@ cd Ascii-Flower-Bouquet</code></pre>
             <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <path d="M12 3v12m0 0 4-4m-4 4-4-4M5 17v3h14v-3" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" />
             </svg>
-            <span id="wallpaper-home-label">Get wallpaper</span>
+            <span id="wallpaper-home-label">Still wallpaper</span>
           </button>
           <button class="wp-button" id="wallpaper-lock" type="button" hidden>
             <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <rect x="5" y="10.5" width="14" height="9.5" rx="2" stroke="currentColor" stroke-width="1.8" />
               <path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" />
             </svg>
-            <span>Lock screen version</span>
+            <span>Still, for lock screen</span>
+          </button>
+          <button class="wp-button" id="wallpaper-moving" type="button">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M8 5.5v13a1 1 0 0 0 1.5.86l10-6.5a1 1 0 0 0 0-1.72l-10-6.5A1 1 0 0 0 8 5.5Z" />
+            </svg>
+            <span id="wallpaper-moving-label">Moving wallpaper</span>
           </button>
         </div>
-        <p id="wallpaper-size" role="status"></p>
+        <div class="wallpaper-progress" id="wallpaper-progress" hidden aria-hidden="true"><span></span></div>
+        <p id="wallpaper-status" role="status"></p>
         <p id="wallpaper-steps"></p>
+        <details id="wallpaper-details">
+          <summary id="wallpaper-size">Your screen</summary>
+          <form class="size-form" id="size-form">
+            <label>Width
+              <input id="size-w" type="number" inputmode="numeric" min="320" max="7680" required>
+            </label>
+            <label>Height
+              <input id="size-h" type="number" inputmode="numeric" min="320" max="7680" required>
+            </label>
+            <button type="submit">Use this size</button>
+            <button class="link-button" id="size-reset" type="button">Detect again</button>
+          </form>
+        </details>
       </section>
 
       <footer>
@@ -1776,8 +1859,16 @@ cd Ascii-Flower-Bouquet</code></pre>
       const wallpaperHome = document.querySelector("#wallpaper-home");
       const wallpaperHomeLabel = document.querySelector("#wallpaper-home-label");
       const wallpaperLock = document.querySelector("#wallpaper-lock");
+      const wallpaperMoving = document.querySelector("#wallpaper-moving");
+      const wallpaperMovingLabel = document.querySelector("#wallpaper-moving-label");
+      const wallpaperProgress = document.querySelector("#wallpaper-progress");
+      const wallpaperStatus = document.querySelector("#wallpaper-status");
       const wallpaperSize = document.querySelector("#wallpaper-size");
       const wallpaperSteps = document.querySelector("#wallpaper-steps");
+      const sizeForm = document.querySelector("#size-form");
+      const sizeW = document.querySelector("#size-w");
+      const sizeH = document.querySelector("#size-h");
+      const sizeReset = document.querySelector("#size-reset");
       const picker = document.querySelector("#picker");
       const prevButton = document.querySelector("#prev-button");
       const nextButton = document.querySelector("#next-button");
@@ -1981,35 +2072,54 @@ cd Ascii-Flower-Bouquet</code></pre>
       }
 
       // ---------- Wallpaper ----------
-      // The page holds one landscape and one portrait picture of each bouquet.
-      // The button paints the right one onto a canvas the exact size of the
-      // visitor's screen, in the same dark colour as the picture, and saves it.
+      // Each bouquet has a landscape and a portrait picture and video. For the
+      // visitor's screen we pick the matching one, find where the bouquet sits
+      // in it, and paint it onto a canvas of exactly the screen's size, scaled
+      // so the bouquet fills the screen. The extra space is the picture's own
+      // dark background, so there are no visible bands.
       const WALLPAPER_SOURCES = { landscape: [1920, 1080], portrait: [1080, 2340] };
-      const WALLPAPER_BG = "rgb(26, 28, 35)";
+      const WALLPAPER_BG = [26, 28, 35];
       const MAX_SIDE = 7680;
+      const MAX_PIXELS = 16000000; // keeps phones' canvases within their limits
+      const SIZE_KEY = "flower-bouquets-screen-size";
+      const userAgent = navigator.userAgent;
+      const isApple = /iPhone|iPad|iPod/i.test(userAgent) ||
+        (/Macintosh/i.test(userAgent) && navigator.maxTouchPoints > 1);
+      const isAndroid = /Android/i.test(userAgent);
+      const isPhone = isApple || isAndroid;
 
-      const screenPixels = (() => {
+      function detectScreen() {
         const ratio = window.devicePixelRatio || 1;
         let w = Math.round(window.screen.width * ratio);
         let h = Math.round(window.screen.height * ratio);
-        // Phones can report width and height the wrong way round in landscape.
-        const tall = window.matchMedia("(orientation: portrait)").matches;
-        if (tall !== h > w && /Android|iPhone|iPad/i.test(navigator.userAgent)) {
-          [w, h] = [h, w];
+        if (isPhone) {
+          // Some phones report the screen's long side first whatever the
+          // orientation. Match the page's own orientation.
+          const portrait = window.matchMedia("(orientation: portrait)").matches;
+          if (portrait !== h > w) [w, h] = [h, w];
         }
-        return { w: Math.min(w, MAX_SIDE), h: Math.min(h, MAX_SIDE), portrait: h > w };
-      })();
+        return { w, h };
+      }
 
-      const isPhone = /Android|iPhone|iPad/i.test(navigator.userAgent);
+      let sessionSize = null;
+
+      function currentScreen() {
+        if (sessionSize) return sessionSize;
+        try {
+          const saved = JSON.parse(localStorage.getItem(SIZE_KEY) || "null");
+          if (saved && saved.w >= 320 && saved.h >= 320) return saved;
+        } catch (error) {
+          // Storage unavailable: just detect each time.
+        }
+        return detectScreen();
+      }
 
       function wallpaperSource() {
-        const shape = screenPixels.portrait ? "portrait" : "landscape";
-        const [w, h] = WALLPAPER_SOURCES[shape];
-        return {
-          url: `some_previews/wallpapers/bouquet_${selected + 1}_${w}x${h}.png`,
-          w,
-          h,
-        };
+        const { w, h } = currentScreen();
+        const shape = h > w ? "portrait" : "landscape";
+        const [sw, sh] = WALLPAPER_SOURCES[shape];
+        const base = `some_previews/wallpapers/bouquet_${selected + 1}_${sw}x${sh}`;
+        return { png: `${base}.png`, webm: `${base}.webm`, w: sw, h: sh, shape };
       }
 
       function fileStem() {
@@ -2020,17 +2130,21 @@ cd Ascii-Flower-Bouquet</code></pre>
       }
 
       function updateWallpaper() {
-        const { w, h } = screenPixels;
-        wallpaperHomeLabel.textContent = isPhone && screenPixels.portrait ? "Home screen wallpaper" : "Get wallpaper";
-        wallpaperLock.hidden = !(isPhone && screenPixels.portrait);
-        wallpaperSize.textContent = `Made for your screen: ${w} \u00d7 ${h}.`;
-        wallpaperSteps.textContent = /iPhone|iPad/i.test(navigator.userAgent)
-          ? "Then open it in Photos, tap Share, and choose Use as Wallpaper."
-          : /Android/i.test(navigator.userAgent)
-            ? "Then open it in Photos or Gallery, tap the menu, and choose Set as wallpaper."
+        const { w, h } = currentScreen();
+        const phoneTall = isPhone && h > w;
+        wallpaperLock.hidden = !phoneTall;
+        wallpaperHomeLabel.textContent = phoneTall ? "Still, for home screen" : "Still wallpaper";
+        wallpaperMoving.hidden = isApple || !canRecord();
+        wallpaperSize.textContent = `Made for ${w} × ${h}. Not right? Change it`;
+        sizeW.value = w;
+        sizeH.value = h;
+        wallpaperSteps.textContent = isApple
+          ? "iPhone and iPad can only use a still picture as a wallpaper (a moving one needs a Live Photo). Open the picture in Photos, tap Share, then Use as Wallpaper."
+          : isAndroid
+            ? "Open the picture in Photos or Gallery, tap the menu, and choose Set as wallpaper. For a moving one, Samsung phones can set a video from Gallery; other phones need a live-wallpaper app that plays videos."
             : /Mac/i.test(navigator.platform)
-              ? "Then right-click the file in Finder and choose Set Desktop Picture."
-              : "Then right-click the file and choose Set as desktop background.";
+              ? "Still: right-click the file in Finder and choose Set Desktop Picture. Moving: use a video-wallpaper app."
+              : "Still: right-click the file and choose Set as desktop background. Moving: add the video to a free app such as Lively Wallpaper or Wallpaper Engine.";
       }
 
       function loadImage(url) {
@@ -2042,73 +2156,308 @@ cd Ascii-Flower-Bouquet</code></pre>
         });
       }
 
-      async function makeWallpaper(kind) {
-        const source = wallpaperSource();
-        const image = await loadImage(source.url);
-        const { w, h } = screenPixels;
-        const canvas = document.createElement("canvas");
-        canvas.width = w;
-        canvas.height = h;
-        const context = canvas.getContext("2d");
-        context.fillStyle = WALLPAPER_BG;
-        context.fillRect(0, 0, w, h);
-        context.imageSmoothingQuality = "high";
-        // Fit the whole picture on the screen. The lock screen version is a bit
-        // smaller and sits lower so the clock has room at the top.
-        const fit = Math.min(w / source.w, h / source.h) * (kind === "lock" ? 0.84 : 1);
-        const dw = source.w * fit;
-        const dh = source.h * fit;
-        const cy = kind === "lock" ? h * 0.6 : h / 2;
-        context.drawImage(image, (w - dw) / 2, cy - dh / 2, dw, dh);
-        const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
-        if (!blob) throw new Error("no image");
-        return blob;
-      }
-
-      async function saveWallpaper(kind, button) {
-        const label = button.querySelector("span");
-        const original = label.textContent;
-        button.disabled = true;
-        label.textContent = "Making it\u2026";
-        const name = `${fileStem()}-${kind}-${screenPixels.w}x${screenPixels.h}.png`;
-        try {
-          const blob = await makeWallpaper(kind);
-          const file = new File([blob], name, { type: "image/png" });
-          if (isPhone && navigator.canShare && navigator.canShare({ files: [file] })) {
-            try {
-              await navigator.share({ files: [file], title: bouquets[selected].name });
-              return;
-            } catch (error) {
-              if (error && error.name === "AbortError") return;
-              // Sharing failed for another reason: fall back to a normal download.
+      // Where the bouquet sits in a picture: the dense area, ignoring the lone
+      // floating hearts and sparkles, plus room for the stem's thin tail.
+      const boxCache = new Map();
+      function contentBox(image, url) {
+        if (boxCache.has(url)) return boxCache.get(url);
+        const w = image.naturalWidth;
+        const h = image.naturalHeight;
+        const probe = document.createElement("canvas");
+        probe.width = w;
+        probe.height = h;
+        const context = probe.getContext("2d", { willReadFrequently: true });
+        context.drawImage(image, 0, 0);
+        const data = context.getImageData(0, 0, w, h).data;
+        const cols = new Uint32Array(w);
+        const rows = new Uint32Array(h);
+        for (let y = 0; y < h; y += 1) {
+          for (let x = 0; x < w; x += 1) {
+            const i = (y * w + x) * 4;
+            const diff = Math.abs(data[i] - WALLPAPER_BG[0]) +
+              Math.abs(data[i + 1] - WALLPAPER_BG[1]) +
+              Math.abs(data[i + 2] - WALLPAPER_BG[2]);
+            if (diff > 40) {
+              cols[x] += 1;
+              rows[y] += 1;
             }
           }
-          const url = URL.createObjectURL(blob);
-          const link = document.createElement("a");
-          link.href = url;
-          link.download = name;
-          document.body.append(link);
-          link.click();
-          link.remove();
-          window.setTimeout(() => URL.revokeObjectURL(url), 4000);
-        } catch (error) {
-          // For example, opening index.html straight from disk blocks canvas
-          // export. Fall back to the ready-made picture at its own size.
-          const source = wallpaperSource();
-          const link = document.createElement("a");
-          link.href = source.url;
-          link.download = name;
-          document.body.append(link);
-          link.click();
-          link.remove();
-        } finally {
-          button.disabled = false;
-          label.textContent = original;
+        }
+        const colMin = h * 0.04;
+        const rowMin = w * 0.04;
+        let x0 = 0, x1 = w - 1, y0 = 0, y1 = h - 1;
+        while (x0 < w - 1 && cols[x0] < colMin) x0 += 1;
+        while (x1 > x0 && cols[x1] < colMin) x1 -= 1;
+        while (y0 < h - 1 && rows[y0] < rowMin) y0 += 1;
+        while (y1 > y0 && rows[y1] < rowMin) y1 -= 1;
+        // The stem is a thin line down the middle: follow it to its very end.
+        const mid = Math.round((x0 + x1) / 2);
+        const band = Math.round(w * 0.04);
+        const stemCount = (y) => {
+          let n = 0;
+          for (let x = mid - band; x <= mid + band; x += 1) {
+            const i = (y * w + x) * 4;
+            const diff = Math.abs(data[i] - WALLPAPER_BG[0]) +
+              Math.abs(data[i + 1] - WALLPAPER_BG[1]) +
+              Math.abs(data[i + 2] - WALLPAPER_BG[2]);
+            if (diff > 40) n += 1;
+          }
+          return n;
+        };
+        for (let y = h - 1; y > y1; y -= 1) {
+          if (mid - band >= 0 && mid + band < w && stemCount(y) >= 3) {
+            y1 = y;
+            break;
+          }
+        }
+        const bw = x1 - x0;
+        const bh = y1 - y0;
+        const box = {
+          x0: Math.max(0, x0 - bw * 0.04),
+          x1: Math.min(w, x1 + bw * 0.04),
+          y0: Math.max(0, y0 - bh * 0.04),
+          y1: Math.min(h, y1 + bh * 0.03),
+        };
+        boxCache.set(url, box);
+        return box;
+      }
+
+      // Canvas size: the screen's, scaled down only if it is enormous.
+      function canvasSize(limitPixels) {
+        const { w, h } = currentScreen();
+        const k = Math.min(1, Math.sqrt(limitPixels / (w * h)), MAX_SIDE / Math.max(w, h));
+        return { w: Math.round(w * k), h: Math.round(h * k) };
+      }
+
+      // Where to draw a picture of size (sw, sh) whose bouquet is `box`.
+      function placement(box, sw, sh, W, H, kind) {
+        const lock = kind === "lock";
+        const fill = lock ? 0.8 : 0.94;
+        const top = lock ? H * 0.2 : 0; // clock space on a lock screen
+        const bottom = lock ? H * 0.05 : 0;
+        const availW = W * fill;
+        const availH = (H - top - bottom) * fill;
+        const bw = box.x1 - box.x0;
+        const bh = box.y1 - box.y0;
+        const scale = Math.min(availW / bw, availH / bh);
+        const cx = W / 2;
+        const cy = top + (H - top - bottom) / 2;
+        return {
+          dx: cx - (box.x0 + bw / 2) * scale,
+          dy: cy - (box.y0 + bh / 2) * scale,
+          dw: sw * scale,
+          dh: sh * scale,
+        };
+      }
+
+      function paintBackground(context, W, H) {
+        context.fillStyle = `rgb(${WALLPAPER_BG.join(",")})`;
+        context.fillRect(0, 0, W, H);
+        context.imageSmoothingEnabled = true;
+        context.imageSmoothingQuality = "high";
+      }
+
+      function triggerDownload(blobOrUrl, name) {
+        const isBlob = typeof blobOrUrl !== "string";
+        const url = isBlob ? URL.createObjectURL(blobOrUrl) : blobOrUrl;
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = name;
+        document.body.append(link);
+        link.click();
+        link.remove();
+        if (isBlob) window.setTimeout(() => URL.revokeObjectURL(url), 5000);
+      }
+
+      async function deliver(blob, name, type) {
+        const file = new File([blob], name, { type });
+        if (isPhone && navigator.canShare && navigator.canShare({ files: [file] })) {
+          try {
+            await navigator.share({ files: [file], title: bouquets[selected].name });
+            return;
+          } catch (error) {
+            if (error && error.name === "AbortError") return;
+          }
+        }
+        triggerDownload(blob, name);
+      }
+
+      function setBusy(button, labelNode, text) {
+        wallpaperHome.disabled = wallpaperLock.disabled = wallpaperMoving.disabled = Boolean(text);
+        if (text) {
+          button.dataset.label = labelNode.textContent;
+          labelNode.textContent = text;
+        } else if (button.dataset.label) {
+          labelNode.textContent = button.dataset.label;
         }
       }
 
-      wallpaperHome.addEventListener("click", () => saveWallpaper("home", wallpaperHome));
-      wallpaperLock.addEventListener("click", () => saveWallpaper("lock", wallpaperLock));
+      async function saveStill(kind, button) {
+        const label = button.querySelector("span");
+        setBusy(button, label, "Making it…");
+        wallpaperStatus.textContent = "";
+        const { w, h } = currentScreen();
+        const name = `${fileStem()}-${kind === "lock" ? "lock" : "wallpaper"}-${w}x${h}.png`;
+        const source = wallpaperSource();
+        try {
+          const image = await loadImage(source.png);
+          const size = canvasSize(MAX_PIXELS);
+          const canvas = document.createElement("canvas");
+          canvas.width = size.w;
+          canvas.height = size.h;
+          const context = canvas.getContext("2d");
+          paintBackground(context, size.w, size.h);
+          const p = placement(contentBox(image, source.png), source.w, source.h, size.w, size.h, kind);
+          context.drawImage(image, p.dx, p.dy, p.dw, p.dh);
+          const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+          if (!blob) throw new Error("no image");
+          await deliver(blob, name, "image/png");
+        } catch (error) {
+          // For example, opening index.html straight from disk blocks canvas
+          // export. Give the ready-made picture instead.
+          triggerDownload(source.png, name);
+          wallpaperStatus.textContent = "Saved the ready-made picture instead, at its own size.";
+        } finally {
+          setBusy(button, label, "");
+        }
+      }
+
+      // ---- Moving wallpaper: record one full turn of the bouquet at screen size.
+      function recorderType() {
+        if (!window.MediaRecorder) return "";
+        return [
+          "video/mp4;codecs=avc1",
+          "video/mp4",
+          "video/webm;codecs=vp9",
+          "video/webm;codecs=vp8",
+          "video/webm",
+        ].find((type) => MediaRecorder.isTypeSupported(type)) || "";
+      }
+
+      function canRecord() {
+        return Boolean(recorderType()) &&
+          typeof HTMLCanvasElement.prototype.captureStream === "function";
+      }
+
+      async function saveMoving(button) {
+        const label = button.querySelector("span");
+        setBusy(button, label, "Recording…");
+        wallpaperStatus.textContent = "Recording one full turn. Keep this tab open for about ten seconds.";
+        wallpaperProgress.hidden = false;
+        const bar = wallpaperProgress.firstElementChild;
+        bar.style.width = "0";
+        const source = wallpaperSource();
+        const type = recorderType();
+        const extension = type.startsWith("video/mp4") ? "mp4" : "webm";
+        const { w, h } = currentScreen();
+        const name = `${fileStem()}-moving-${w}x${h}.${extension}`;
+        let video;
+        try {
+          const still = await loadImage(source.png);
+          // The bouquet turns, so leave a little extra room around the still's box.
+          const base = contentBox(still, source.png);
+          const padX = (base.x1 - base.x0) * 0.06;
+          const padY = (base.y1 - base.y0) * 0.04;
+          const box = {
+            x0: Math.max(0, base.x0 - padX),
+            x1: Math.min(source.w, base.x1 + padX),
+            y0: Math.max(0, base.y0 - padY),
+            y1: Math.min(source.h, base.y1 + padY),
+          };
+          const size = canvasSize(8300000); // up to about 4K, so recording keeps up
+          const canvas = document.createElement("canvas");
+          canvas.width = size.w - (size.w % 2);
+          canvas.height = size.h - (size.h % 2);
+          const context = canvas.getContext("2d");
+          const p = placement(box, source.w, source.h, canvas.width, canvas.height, "home");
+
+          video = document.createElement("video");
+          video.muted = true;
+          video.playsInline = true;
+          video.preload = "auto";
+          video.src = source.webm;
+          await new Promise((resolve, reject) => {
+            video.addEventListener("canplaythrough", resolve, { once: true });
+            video.addEventListener("error", reject, { once: true });
+            video.load();
+          });
+
+          const stream = canvas.captureStream(30);
+          const recorder = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 8000000 });
+          const chunks = [];
+          recorder.addEventListener("dataavailable", (event) => {
+            if (event.data.size) chunks.push(event.data);
+          });
+          const finished = new Promise((resolve) => recorder.addEventListener("stop", resolve, { once: true }));
+
+          const draw = () => {
+            paintBackground(context, canvas.width, canvas.height);
+            context.drawImage(video, p.dx, p.dy, p.dw, p.dh);
+            bar.style.width = `${Math.min(100, (video.currentTime / video.duration) * 100)}%`;
+          };
+          let running = true;
+          const tick = () => {
+            if (!running) return;
+            draw();
+            window.requestAnimationFrame(tick);
+          };
+          video.currentTime = 0;
+          draw();
+          recorder.start(250);
+          await video.play();
+          tick();
+          await new Promise((resolve) => video.addEventListener("ended", resolve, { once: true }));
+          draw();
+          running = false;
+          // Give the encoder a moment to take the final frame.
+          await new Promise((resolve) => window.setTimeout(resolve, 150));
+          recorder.stop();
+          await finished;
+          const blob = new Blob(chunks, { type: type.split(";")[0] });
+          wallpaperStatus.textContent = "";
+          await deliver(blob, name, blob.type);
+        } catch (error) {
+          wallpaperStatus.textContent =
+            "This browser could not make the moving version. Try Chrome or Edge, or use the still picture.";
+        } finally {
+          if (video) video.removeAttribute("src");
+          wallpaperProgress.hidden = true;
+          setBusy(button, label, "");
+        }
+      }
+
+      wallpaperHome.addEventListener("click", () => saveStill("home", wallpaperHome));
+      wallpaperLock.addEventListener("click", () => saveStill("lock", wallpaperLock));
+      wallpaperMoving.addEventListener("click", () => saveMoving(wallpaperMoving));
+
+      sizeForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        const w = Math.round(Number(sizeW.value));
+        const h = Math.round(Number(sizeH.value));
+        if (!(w >= 320 && h >= 320 && w <= MAX_SIDE && h <= MAX_SIDE)) {
+          wallpaperStatus.textContent = `Use sizes between 320 and ${MAX_SIDE}.`;
+          return;
+        }
+        try {
+          localStorage.setItem(SIZE_KEY, JSON.stringify({ w, h }));
+        } catch (error) {
+          // Not remembered, but still used for this visit.
+        }
+        sessionSize = { w, h };
+        wallpaperStatus.textContent = "Size updated.";
+        updateWallpaper();
+      });
+
+      sizeReset.addEventListener("click", () => {
+        try {
+          localStorage.removeItem(SIZE_KEY);
+        } catch (error) {
+          // Nothing saved to clear.
+        }
+        sessionSize = null;
+        wallpaperStatus.textContent = "Detected your screen again.";
+        updateWallpaper();
+      });
 
       function renderSelectedBouquet(direction = 0, { scroll = true } = {}) {
         const bouquet = bouquets[selected];

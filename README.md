@@ -220,7 +220,7 @@ python3 wallpaper.py --all --size phone --formats png
 - `--message TEXT`: add words under the bouquet (none by default)
 - needs Pillow, and [ffmpeg](https://ffmpeg.org/download.html) for the video formats
 
-On the website, the "Make it your wallpaper" buttons paint a still of the selected bouquet onto a picture exactly the size of the visitor's screen (a lock screen version leaves room for the clock) and save it as a PNG, or open the phone's share sheet. They use the ready-made pictures in `some_previews/wallpapers/`. Phones and desktops can only set still pictures as wallpaper without extra apps, so the website does not offer the moving versions.
+On the website, the "Make it your wallpaper" card makes a still PNG or a moving video on the spot, at the exact size of the visitor's screen (it can be changed by hand if detection is wrong), with the bouquet scaled to fill it. Phones get a second still that leaves room for the lock-screen clock. The moving version records one full turn of the bouquet in the browser and saves it as an MP4 (or WebM where MP4 is not supported). It is built from the ready-made pictures and videos in `some_previews/wallpapers/`. iPhones and iPads cannot use a video as a wallpaper, so they only get stills.
 
 ## Tests
 
