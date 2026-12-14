@@ -11,7 +11,6 @@ from tulip import draw_tulip
 from cherry_blossom import draw_cherry
 from dahlia import draw_dahlia
 from dandelion import draw_dandelion
-from engine import GREENS, PAPER, add, make_leaf_points, norm
 from hibiscus import draw_hibiscus
 from orchid import draw_orchid
 

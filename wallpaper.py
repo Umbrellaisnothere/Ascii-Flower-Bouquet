@@ -14,6 +14,7 @@ rotation. Needs Pillow (``pip install pillow``) and, for the video formats,
 ffmpeg on your PATH.
 """
 
+import importlib.util
 import math
 import platform
 import re
@@ -238,9 +239,7 @@ def main(argv=None):
     except ValueError as err:
         parser.error(str(err))
 
-    try:
-        import PIL  # noqa: F401
-    except ImportError:
+    if importlib.util.find_spec("PIL") is None:
         parser.error("Pillow is needed for wallpapers: pip install pillow")
 
     ids = [s["id"] for s in BOUQUET_SPECS] if args.all else [args.bouquet]

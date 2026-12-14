@@ -4,7 +4,6 @@ This combines tulips, lilies, roses, dandelions, orchids, cherry blossoms, hibis
 """
 import math
 import os
-import random
 import shutil
 import sys
 import time
@@ -16,7 +15,6 @@ from bouquets import BOUQUET_SPECS, build_bouquet_scene  # noqa: E402
 from engine import (  # noqa: E402
     FPS,
     RESET,
-    SPIN_SPEED,
     compute_scene_bounds,
     make_argparser,
     render,
