@@ -220,7 +220,7 @@ python3 wallpaper.py --all --size phone --formats png
 - `--message TEXT`: add words under the bouquet (none by default)
 - needs Pillow, and [ffmpeg](https://ffmpeg.org/download.html) for the video formats
 
-The website offers ready-made 1920x1080 and 1080x2340 wallpapers in `some_previews/wallpapers/`, chosen from the visitor's screen shape.
+On the website, the "Make it your wallpaper" buttons paint a still of the selected bouquet onto a picture exactly the size of the visitor's screen (a lock screen version leaves room for the clock) and save it as a PNG, or open the phone's share sheet. They use the ready-made pictures in `some_previews/wallpapers/`. Phones and desktops can only set still pictures as wallpaper without extra apps, so the website does not offer the moving versions.
 
 ## Tests
 

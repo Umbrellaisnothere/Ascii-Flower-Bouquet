@@ -727,6 +727,10 @@
         text-decoration: none;
       }
 
+      .wp-button[hidden] {
+        display: none;
+      }
+
       .wp-button svg {
         width: 1.1rem;
         height: 1.1rem;
@@ -1540,27 +1544,29 @@ cd Ascii-Flower-Bouquet</code></pre>
 
       <section class="wallpaper reveal" aria-labelledby="wallpaper-title">
         <div>
-          <h2 id="wallpaper-title">Use it as a wallpaper</h2>
-          <p id="wallpaper-note">
-            Text-free versions of the selected bouquet, ready to set as your
-            background.
+          <h2 id="wallpaper-title">Make it your wallpaper</h2>
+          <p>
+            Tap a button and you get a picture of this bouquet sized exactly
+            for your screen.
           </p>
         </div>
         <div class="wallpaper-actions">
-          <a class="wp-button" id="wallpaper-video" href="some_previews/wallpapers/bouquet_1_1920x1080.webm" download>
+          <button class="wp-button" id="wallpaper-home" type="button">
             <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <path d="M12 3v12m0 0 4-4m-4 4-4-4M5 17v3h14v-3" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" />
             </svg>
-            <span>Moving wallpaper (WebM)</span>
-          </a>
-          <a class="wp-button" id="wallpaper-still" href="some_previews/wallpapers/bouquet_1_1920x1080.png" download>
+            <span id="wallpaper-home-label">Get wallpaper</span>
+          </button>
+          <button class="wp-button" id="wallpaper-lock" type="button" hidden>
             <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path d="M12 3v12m0 0 4-4m-4 4-4-4M5 17v3h14v-3" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" />
+              <rect x="5" y="10.5" width="14" height="9.5" rx="2" stroke="currentColor" stroke-width="1.8" />
+              <path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" />
             </svg>
-            <span>Still wallpaper (PNG)</span>
-          </a>
+            <span>Lock screen version</span>
+          </button>
         </div>
-        <p id="wallpaper-tip"></p>
+        <p id="wallpaper-size" role="status"></p>
+        <p id="wallpaper-steps"></p>
       </section>
 
       <footer>
@@ -1767,9 +1773,11 @@ cd Ascii-Flower-Bouquet</code></pre>
       const devNames = [...document.querySelectorAll("[data-dev-name]")];
       const devCommand = document.querySelector("[data-dev-command]");
       const devWallpaperCommand = document.querySelector("[data-dev-wallpaper]");
-      const wallpaperVideo = document.querySelector("#wallpaper-video");
-      const wallpaperStill = document.querySelector("#wallpaper-still");
-      const wallpaperTip = document.querySelector("#wallpaper-tip");
+      const wallpaperHome = document.querySelector("#wallpaper-home");
+      const wallpaperHomeLabel = document.querySelector("#wallpaper-home-label");
+      const wallpaperLock = document.querySelector("#wallpaper-lock");
+      const wallpaperSize = document.querySelector("#wallpaper-size");
+      const wallpaperSteps = document.querySelector("#wallpaper-steps");
       const picker = document.querySelector("#picker");
       const prevButton = document.querySelector("#prev-button");
       const nextButton = document.querySelector("#next-button");
@@ -1972,29 +1980,135 @@ cd Ascii-Flower-Bouquet</code></pre>
         });
       }
 
-      // Ready-made wallpaper sizes: one landscape and one portrait.
-      const WALLPAPER_SIZES = { landscape: [1920, 1080], portrait: [1080, 2340] };
+      // ---------- Wallpaper ----------
+      // The page holds one landscape and one portrait picture of each bouquet.
+      // The button paints the right one onto a canvas the exact size of the
+      // visitor's screen, in the same dark colour as the picture, and saves it.
+      const WALLPAPER_SOURCES = { landscape: [1920, 1080], portrait: [1080, 2340] };
+      const WALLPAPER_BG = "rgb(26, 28, 35)";
+      const MAX_SIDE = 7680;
+
       const screenPixels = (() => {
         const ratio = window.devicePixelRatio || 1;
-        const w = Math.round(window.screen.width * ratio);
-        const h = Math.round(window.screen.height * ratio);
-        return { w, h, portrait: h > w };
+        let w = Math.round(window.screen.width * ratio);
+        let h = Math.round(window.screen.height * ratio);
+        // Phones can report width and height the wrong way round in landscape.
+        const tall = window.matchMedia("(orientation: portrait)").matches;
+        if (tall !== h > w && /Android|iPhone|iPad/i.test(navigator.userAgent)) {
+          [w, h] = [h, w];
+        }
+        return { w: Math.min(w, MAX_SIDE), h: Math.min(h, MAX_SIDE), portrait: h > w };
       })();
 
-      function updateWallpaper(bouquet, fileStem) {
+      const isPhone = /Android|iPhone|iPad/i.test(navigator.userAgent);
+
+      function wallpaperSource() {
         const shape = screenPixels.portrait ? "portrait" : "landscape";
-        const [w, h] = WALLPAPER_SIZES[shape];
-        const base = `some_previews/wallpapers/bouquet_${selected + 1}_${w}x${h}`;
-        wallpaperVideo.href = `${base}.webm`;
-        wallpaperVideo.download = `${fileStem}-wallpaper-${w}x${h}.webm`;
-        wallpaperStill.href = `${base}.png`;
-        wallpaperStill.download = `${fileStem}-wallpaper-${w}x${h}.png`;
-        wallpaperTip.innerHTML =
-          `Your screen looks like ${screenPixels.w}\u00d7${screenPixels.h}, so these ` +
-          `are ${w}\u00d7${h} ${shape} files with a dark background that blends in. ` +
-          `Choose Fit or Fill in your system's wallpaper settings. Want it drawn at your exact size? ` +
-          `<button class="link-button" id="wallpaper-dev" type="button">Open the developer guide</button>.`;
+        const [w, h] = WALLPAPER_SOURCES[shape];
+        return {
+          url: `some_previews/wallpapers/bouquet_${selected + 1}_${w}x${h}.png`,
+          w,
+          h,
+        };
       }
+
+      function fileStem() {
+        return bouquets[selected].name
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-|-$/g, "");
+      }
+
+      function updateWallpaper() {
+        const { w, h } = screenPixels;
+        wallpaperHomeLabel.textContent = isPhone && screenPixels.portrait ? "Home screen wallpaper" : "Get wallpaper";
+        wallpaperLock.hidden = !(isPhone && screenPixels.portrait);
+        wallpaperSize.textContent = `Made for your screen: ${w} \u00d7 ${h}.`;
+        wallpaperSteps.textContent = /iPhone|iPad/i.test(navigator.userAgent)
+          ? "Then open it in Photos, tap Share, and choose Use as Wallpaper."
+          : /Android/i.test(navigator.userAgent)
+            ? "Then open it in Photos or Gallery, tap the menu, and choose Set as wallpaper."
+            : /Mac/i.test(navigator.platform)
+              ? "Then right-click the file in Finder and choose Set Desktop Picture."
+              : "Then right-click the file and choose Set as desktop background.";
+      }
+
+      function loadImage(url) {
+        return new Promise((resolve, reject) => {
+          const image = new Image();
+          image.onload = () => resolve(image);
+          image.onerror = reject;
+          image.src = url;
+        });
+      }
+
+      async function makeWallpaper(kind) {
+        const source = wallpaperSource();
+        const image = await loadImage(source.url);
+        const { w, h } = screenPixels;
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        const context = canvas.getContext("2d");
+        context.fillStyle = WALLPAPER_BG;
+        context.fillRect(0, 0, w, h);
+        context.imageSmoothingQuality = "high";
+        // Fit the whole picture on the screen. The lock screen version is a bit
+        // smaller and sits lower so the clock has room at the top.
+        const fit = Math.min(w / source.w, h / source.h) * (kind === "lock" ? 0.84 : 1);
+        const dw = source.w * fit;
+        const dh = source.h * fit;
+        const cy = kind === "lock" ? h * 0.6 : h / 2;
+        context.drawImage(image, (w - dw) / 2, cy - dh / 2, dw, dh);
+        const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+        if (!blob) throw new Error("no image");
+        return blob;
+      }
+
+      async function saveWallpaper(kind, button) {
+        const label = button.querySelector("span");
+        const original = label.textContent;
+        button.disabled = true;
+        label.textContent = "Making it\u2026";
+        const name = `${fileStem()}-${kind}-${screenPixels.w}x${screenPixels.h}.png`;
+        try {
+          const blob = await makeWallpaper(kind);
+          const file = new File([blob], name, { type: "image/png" });
+          if (isPhone && navigator.canShare && navigator.canShare({ files: [file] })) {
+            try {
+              await navigator.share({ files: [file], title: bouquets[selected].name });
+              return;
+            } catch (error) {
+              if (error && error.name === "AbortError") return;
+              // Sharing failed for another reason: fall back to a normal download.
+            }
+          }
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement("a");
+          link.href = url;
+          link.download = name;
+          document.body.append(link);
+          link.click();
+          link.remove();
+          window.setTimeout(() => URL.revokeObjectURL(url), 4000);
+        } catch (error) {
+          // For example, opening index.html straight from disk blocks canvas
+          // export. Fall back to the ready-made picture at its own size.
+          const source = wallpaperSource();
+          const link = document.createElement("a");
+          link.href = source.url;
+          link.download = name;
+          document.body.append(link);
+          link.click();
+          link.remove();
+        } finally {
+          button.disabled = false;
+          label.textContent = original;
+        }
+      }
+
+      wallpaperHome.addEventListener("click", () => saveWallpaper("home", wallpaperHome));
+      wallpaperLock.addEventListener("click", () => saveWallpaper("lock", wallpaperLock));
 
       function renderSelectedBouquet(direction = 0, { scroll = true } = {}) {
         const bouquet = bouquets[selected];
@@ -2018,7 +2132,7 @@ cd Ascii-Flower-Bouquet</code></pre>
         counter.textContent = `${selected + 1} / ${bouquets.length}`;
         devCommand.textContent = command;
         devWallpaperCommand.textContent = `python3 wallpaper.py --bouquet ${selected + 1} --size auto`;
-        updateWallpaper(bouquet, fileStem);
+        updateWallpaper();
         devNames.forEach((node) => {
           node.textContent = bouquet.name;
         });
@@ -2246,15 +2360,6 @@ cd Ascii-Flower-Bouquet</code></pre>
         devStatus.dataset.tone = "error";
         devHintLevel += 1;
       }
-
-      wallpaperTip.addEventListener("click", (event) => {
-        if (!event.target.closest("#wallpaper-dev")) return;
-        setDevOpen(true);
-        devToggle.scrollIntoView({
-          block: "center",
-          behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
-        });
-      });
 
       devToggle.addEventListener("click", () => {
         setDevOpen(!devPanel.classList.contains("open"));
