@@ -23,3 +23,19 @@ jobs:
         continue-on-error: true
       - name: Run tests
         run: python -m pytest -q
+
+  browser:
+    # Opens the page in a real Chromium at phone, tablet, laptop and ultrawide
+    # sizes: errors, sideways scrolling, smooth video, wallpaper sizes, loops.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install browser test tools
+        run: |
+          pip install pytest pillow numpy playwright
+          playwright install --with-deps chromium
+      - name: Run browser tests
+        run: python -m pytest -q tests/test_site_browser.py

@@ -2093,10 +2093,17 @@ cd Ascii-Flower-Bouquet</code></pre>
         let w = Math.round(window.screen.width * ratio);
         let h = Math.round(window.screen.height * ratio);
         if (isPhone) {
-          // Some phones report the screen's long side first whatever the
-          // orientation. Match the page's own orientation.
-          const portrait = window.matchMedia("(orientation: portrait)").matches;
-          if (portrait !== h > w) [w, h] = [h, w];
+          const shortSide = Math.min(window.screen.width, window.screen.height);
+          if (shortSide < 600) {
+            // A phone's wallpaper is always the tall shape, even if the phone
+            // happens to be turned sideways while you visit this page.
+            [w, h] = [Math.min(w, h), Math.max(w, h)];
+          } else {
+            // Tablets follow how they are held. Some report the long side
+            // first whatever the orientation, so match the page's own.
+            const portrait = window.matchMedia("(orientation: portrait)").matches;
+            if (portrait !== h > w) [w, h] = [h, w];
+          }
         }
         return { w, h };
       }
@@ -2364,7 +2371,9 @@ cd Ascii-Flower-Bouquet</code></pre>
             y0: Math.max(0, base.y0 - padY),
             y1: Math.min(source.h, base.y1 + padY),
           };
-          const size = canvasSize(8300000); // up to about 4K, so recording keeps up
+          // The pictures are 1080p at most, so more pixels add no detail. Capping
+          // at about 2560 \u00d7 1440 keeps the recording smooth on ordinary hardware.
+          const size = canvasSize(4100000);
           const canvas = document.createElement("canvas");
           canvas.width = size.w - (size.w % 2);
           canvas.height = size.h - (size.h % 2);
@@ -2382,7 +2391,13 @@ cd Ascii-Flower-Bouquet</code></pre>
             video.load();
           });
 
-          const stream = canvas.captureStream(30);
+          // Ask for a frame exactly when one is painted, so a busy device cannot
+          // skip any. Older browsers without that fall back to 30 a second.
+          const probeTrack = canvas.captureStream(0).getVideoTracks()[0];
+          const manual = Boolean(probeTrack && probeTrack.requestFrame);
+          if (probeTrack) probeTrack.stop();
+          const stream = manual ? canvas.captureStream(0) : canvas.captureStream(30);
+          const track = stream.getVideoTracks()[0];
           const recorder = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 8000000 });
           const chunks = [];
           recorder.addEventListener("dataavailable", (event) => {
@@ -2390,16 +2405,23 @@ cd Ascii-Flower-Bouquet</code></pre>
           });
           const finished = new Promise((resolve) => recorder.addEventListener("stop", resolve, { once: true }));
 
+          let painted = 0;
           const draw = () => {
+            painted += 1;
             paintBackground(context, canvas.width, canvas.height);
             context.drawImage(video, p.dx, p.dy, p.dw, p.dh);
             bar.style.width = `${Math.min(100, (video.currentTime / video.duration) * 100)}%`;
+            if (manual && track.requestFrame) track.requestFrame();
           };
+          // Paint only when the video has a new picture (15 a second), not on
+          // every screen refresh (60 or more a second). It is the same result
+          // for far less work, which keeps the recording from dropping frames.
           let running = true;
           const tick = () => {
             if (!running) return;
             draw();
-            window.requestAnimationFrame(tick);
+            if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(tick);
+            else window.requestAnimationFrame(tick);
           };
           video.currentTime = 0;
           draw();
@@ -2414,7 +2436,12 @@ cd Ascii-Flower-Bouquet</code></pre>
           recorder.stop();
           await finished;
           const blob = new Blob(chunks, { type: type.split(";")[0] });
-          wallpaperStatus.textContent = "";
+          // The recording runs in real time, so a busy device drops pictures.
+          // painted counts a few extra calls (start and end), so allow for them.
+          const expected = video.duration * 15;
+          wallpaperStatus.textContent = painted < expected * 0.85
+            ? "Your device was busy while recording, so this video may look a little jumpy. Close other tabs and try again for a smoother one."
+            : "";
           await deliver(blob, name, blob.type);
         } catch (error) {
           wallpaperStatus.textContent =

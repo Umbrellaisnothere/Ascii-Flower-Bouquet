@@ -112,3 +112,19 @@ def test_site_wallpaper_files_exist_for_every_bouquet():
         for size in ("1920x1080", "1080x2340"):
             for ext in ("png", "webm"):
                 assert (folder / f"bouquet_{spec['id']}_{size}.{ext}").exists(), (spec["id"], size, ext)
+
+
+@pytest.mark.parametrize("bouquet", [1, 4, 6, 9, 11])
+@pytest.mark.parametrize("speed", [0.6, 0.9, 0.35])
+def test_wallpaper_loop_closes_exactly(bouquet, speed):
+    """The frame one full turn later must equal the first frame, pixel for pixel,
+    otherwise a looping video visibly jumps at the seam."""
+    r = wallpaper.WallpaperRenderer(bouquet, 480, 270, speed=speed)
+    loop = r.loop_seconds
+    for t in (0.0, 0.7, 2.3, 5.1):
+        assert r.frame(t).tobytes() == r.frame(t + loop).tobytes(), (bouquet, speed, t)
+
+
+def test_wallpaper_still_moves_between_frames():
+    r = wallpaper.WallpaperRenderer(2, 480, 270)
+    assert r.frame(0.0).tobytes() != r.frame(r.loop_seconds / 8).tobytes()

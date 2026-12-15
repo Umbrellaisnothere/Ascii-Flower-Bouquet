@@ -1,4 +1,0 @@
-1. Unzip at the repo root, replacing: bouquet3d.py, bouquets.py, wallpaper.py, .gitignore
-2. Delete two stray files:
-   git rm cherryblossom.py download
-3. git add -A && git commit

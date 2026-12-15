@@ -202,12 +202,23 @@ def render_grid(
     pivot_y=PIVOT_Y,
     spin_speed=SPIN_SPEED,
     text=True,
+    loop=None,
 ):
     """Draw one frame into a (chars, colors) grid.
 
     ``text=False`` leaves out the message and hint lines and uses the whole
     grid for the bouquet (used by wallpapers and ``--no-text``).
+
+    ``loop`` is a length in seconds. When given, every twinkle and sway is
+    nudged to a speed that repeats exactly in that time, so a video of ``loop``
+    seconds joins up with no jump at the seam (used by wallpapers).
     """
+    def beat(rate):
+        if not loop:
+            return rate
+        step = 2 * math.pi / loop
+        return max(1, round(rate / step)) * step
+
     pts, flowers, babies, sparkles = scene
     chars = [[" "] * cols for _ in range(rows)]
     colors = [[0] * cols for _ in range(rows)]
@@ -254,7 +265,7 @@ def render_grid(
             colors[row][col] = color
 
     for x, y, _, phase, color in hearts:
-        col = int((x + 0.015 * math.sin(t * 1.2 + phase)) * cols) % cols
+        col = int((x + 0.015 * math.sin(t * beat(1.2) + phase)) * cols) % cols
         plot(col, int(y * view_rows), -50, "♥", color)
 
     for x, y, z, nx, ny, nz, pal, tone, two_sided, override in pts:
@@ -286,7 +297,9 @@ def render_grid(
         rx = R * f * sx_scale
         ry = R * y_stretch * f * scale
         dim = -0.4 * (1 - min(1.0, max(0.0, (zt + 0.6) / 1.2)))
-        rot = seed + ang * 0.7
+        # Petals drift round as the bouquet turns. In a loop they sway to and fro
+        # instead, so the last frame matches the first.
+        rot = seed + (ang * 0.7 if not loop else 0.8 * math.sin(ang))
 
         ax_xr = ax[0] * ca - ax[2] * sa
         ax_zr = ax[0] * sa + ax[2] * ca
@@ -298,12 +311,12 @@ def render_grid(
 
     for x, y, z, phase in babies:
         col, row, zt = project(x, y, z)
-        star = math.sin(t * 2 + phase) > 0.6
+        star = math.sin(t * beat(2) + phase) > 0.6
         plot(col, row, zt + 0.02, "*" if star else "·", 231 if star else 255)
 
     for x, y, z, phase, speed in sparkles:
         col, row, zt = project(x, y, z)
-        tw = math.sin(t * speed + phase)
+        tw = math.sin(t * beat(speed) + phase)
         if tw > 0.85:
             plot(col, row, zt, "*", 231)
         elif tw > 0.4:

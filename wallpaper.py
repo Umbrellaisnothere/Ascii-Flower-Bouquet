@@ -17,6 +17,7 @@ ffmpeg on your PATH.
 import importlib.util
 import math
 import platform
+import random
 import re
 import shutil
 import subprocess
@@ -25,12 +26,12 @@ from pathlib import Path
 
 from bouquets import BOUQUET_SPECS, build_bouquet_scene
 from engine import (
+    HEART_COLORS,
+    NUM_HEARTS,
     SPIN_SPEED,
     compute_scene_bounds,
     grid_to_wallpaper,
     render_grid,
-    seeded_hearts,
-    update_hearts,
     wallpaper_cell,
 )
 
@@ -116,13 +117,29 @@ class WallpaperRenderer:
         self.width, self.height, self.speed, self.message = width, height, speed, message
         self.font_size, self.cols, self.rows = layout_for(width, height, fill)
 
+    @property
+    def loop_seconds(self):
+        """One full turn of the bouquet: the length of a seamless loop."""
+        return 2 * math.pi / max(self.speed, 1e-6)
+
+    def hearts_at(self, t):
+        """Floating hearts that return to their start after exactly one loop."""
+        rnd = random.Random(10 + self.bouquet_id)
+        turn = (t / self.loop_seconds) % 1.0
+        hearts = []
+        for _ in range(NUM_HEARTS):
+            x, y0 = rnd.random(), rnd.random()
+            laps = rnd.choice((1, 1, 2))          # whole laps, so the loop closes
+            phase, color = rnd.uniform(0, 6.28), rnd.choice(HEART_COLORS)
+            hearts.append([x, (y0 - laps * turn) % 1.0, 0.0, phase, color])
+        return hearts
+
     def frame(self, t):
-        hearts = seeded_hearts(seed=10 + self.bouquet_id)
-        update_hearts(hearts, t)
         chars, colors = render_grid(
-            self.scene, t, self.cols, self.rows, hearts,
+            self.scene, t, self.cols, self.rows, self.hearts_at(t),
             message=self.message, hint="", bounds=self.bounds,
             spin_speed=self.speed, text=bool(self.message),
+            loop=self.loop_seconds,
         )
         return grid_to_wallpaper(chars, colors, self.width, self.height, self.font_size)
 
@@ -131,7 +148,7 @@ def _ffmpeg_command(fmt, width, height, fps, path, crf=32):
     base = [
         "ffmpeg", "-y", "-loglevel", "error",
         "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{width}x{height}",
-        "-r", str(fps), "-i", "-",
+        "-r", f"{fps:.6f}", "-i", "-",
     ]
     even = "pad=ceil(iw/2)*2:ceil(ih/2)*2"
     if fmt == "mp4":
@@ -172,7 +189,8 @@ def make_wallpapers(bouquet_id, width, height, out_dir, formats, fps=24,
         jobs = []
         for fmt in video_formats:
             path = out_dir / f"{stem}.{fmt}"
-            proc = subprocess.Popen(_ffmpeg_command(fmt, width, height, fps, path, crf),
+            # Exactly n_frames per loop, so the video lasts exactly one turn.
+            proc = subprocess.Popen(_ffmpeg_command(fmt, width, height, n_frames / seconds, path, crf),
                                     stdin=subprocess.PIPE)
             jobs.append((proc, path))
         try:
