@@ -70,7 +70,7 @@ def browser():
         b.close()
 
 
-def open_page(browser, site, name, **extra):
+def open_page(browser, site, name, init_script=None, **extra):
     width, height, dpr, touch, ua = DEVICES[name]
     options = dict(
         viewport={"width": width, "height": height}, screen={"width": width, "height": height},
@@ -80,11 +80,16 @@ def open_page(browser, site, name, **extra):
         options["user_agent"] = ua
     options.update(extra)
     context = browser.new_context(**options)
+    if init_script:
+        context.add_init_script(init_script)
     page = context.new_page()
     problems = []
     page.on("console", lambda m: problems.append(f"console: {m.text}") if m.type == "error" else None)
     page.on("pageerror", lambda e: problems.append(f"page error: {e}"))
-    page.on("requestfailed", lambda r: problems.append(f"request failed: {r.url}"))
+    # A video the page stops loading on purpose (for example when you switch
+    # bouquets) is reported as aborted; that is not a failure.
+    page.on("requestfailed", lambda r: None if "ERR_ABORTED" in (r.failure or "")
+            else problems.append(f"request failed: {r.url} {r.failure}"))
     page.on("response", lambda r: problems.append(f"HTTP {r.status}: {r.url}") if r.status >= 400 else None)
     page.goto(site)
     page.wait_for_selector("#picker button", state="attached")
@@ -175,8 +180,10 @@ def test_still_wallpaper_matches_screen_and_fills_it(browser, site, name):
 
 
 def decode_frames(path):
+    # passthrough keeps every frame as recorded. Browser WebM files have a
+    # 1000 fps clock, and ffmpeg would otherwise repeat frames to fill it.
     out = subprocess.run(
-        ["ffmpeg", "-v", "error", "-i", str(path), "-vf", "scale=240:-2", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
+        ["ffmpeg", "-v", "error", "-i", str(path), "-fps_mode", "passthrough", "-vf", "scale=240:-2", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
         capture_output=True, check=True,
     ).stdout
     probe = subprocess.run(
@@ -187,6 +194,18 @@ def decode_frames(path):
     # ffmpeg scaled to width 240; recompute the height it used
     sh = round(h * 240 / w / 2) * 2
     return np.frombuffer(out, dtype=np.uint8).reshape(-1, sh, 240, 3).astype(int)
+
+
+def video_duration(path):
+    """Length in seconds. Browser-recorded WebM files carry no duration in their
+    header, so fall back to the time stamp of the last frame."""
+    out = subprocess.run(
+        ["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "packet=pts_time",
+         "-of", "csv=p=0", str(path)], capture_output=True, text=True, check=True).stdout.split()
+    first_fields = (line.split(",")[0] for line in out)   # ffprobe may add extra columns
+    times = sorted(float(x) for x in first_fields if re.fullmatch(r"[0-9.]+", x))
+    step = (times[-1] - times[0]) / max(1, len(times) - 1)
+    return times[-1] + step
 
 
 def seam_ratio(frames):
@@ -200,13 +219,21 @@ def seam_ratio(frames):
 needs_ffmpeg = pytest.mark.skipif(not shutil.which("ffmpeg"), reason="ffmpeg not installed")
 
 
+NO_MP4 = "MediaRecorder.isTypeSupported = (t) => t.startsWith('video/webm');"
+
+
 @needs_ffmpeg
-@pytest.mark.parametrize("name", ["iphone-15", "pixel-8", "retina-laptop"])
-def test_recorded_moving_wallpaper_is_exact_size_and_loops(browser, site, name, tmp_path):
-    context, page, problems = open_page(browser, site, name)
+@pytest.mark.parametrize("name, webm_only", [
+    ("iphone-15", False), ("pixel-8", False), ("retina-laptop", False),
+    ("pixel-8", True),  # browsers that cannot record MP4 fall back to WebM
+])
+def test_recorded_moving_wallpaper_is_exact_size_and_loops(browser, site, name, webm_only, tmp_path):
+    context, page, problems = open_page(browser, site, name, init_script=NO_MP4 if webm_only else None)
     try:
         if "iPhone" in (DEVICES[name][4] or ""):
             pytest.skip("iPhone gets stills only")
+        if webm_only:
+            assert page.locator("#wallpaper-moving").is_visible()
         with page.expect_download(timeout=60000) as info:
             page.click("#wallpaper-moving")
         path = tmp_path / info.value.suggested_filename
@@ -221,7 +248,7 @@ def test_recorded_moving_wallpaper_is_exact_size_and_loops(browser, site, name, 
         # get the same shape at that cap (the system scales a video to fit anyway).
         k = min(1.0, (4100000 / (w * h)) ** 0.5)
         assert abs(int(values["width"]) - round(w * k)) <= 2 and abs(int(values["height"]) - round(h * k)) <= 2, probe
-        duration = float(values.get("duration", "nan"))
+        duration = video_duration(path)
         assert abs(duration - LOOP_SECONDS) < 0.6, f"video lasts {duration}s, one turn is {LOOP_SECONDS:.1f}s"
         assert int(values["nb_read_packets"]) >= 130, "too few frames: choppy"
         frames = decode_frames(path)
